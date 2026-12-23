@@ -36,7 +36,6 @@ fun Settings() {
         }
         // The switch only means something while Skippy can run; the notice above says how to fix that first.
         if(service) item { MainSwitch(string(R.string.use),c.on()) { c.turn(it) } }
-        item { Press(null,Modifier.fillMaxWidth().wrapContentWidth().size(220.dp)) }
         item { Gestures() }
         item {
             Section(string(R.string.behaviour),
@@ -59,34 +58,32 @@ fun Settings() {
     }
 }
 
-private val Trigger.title get() = when(taps) { 2 -> R.string.double_tap; 3 -> R.string.triple_tap; else -> R.string.long_press }
+val Trigger.title get() = when(taps) { 2 -> R.string.double_tap; 3 -> R.string.triple_tap; else -> R.string.long_press }
 private val Trigger.icon get() = when(taps) { 2 -> R.drawable.ic_double; 3 -> R.drawable.ic_triple; else -> R.drawable.ic_long }
 
-// "Gestures": one group with a row per button that unfolds, each on its own, to its three gestures. A gesture opens its page,
-// its switch turns it on or off; folded, the button lists those that are on.
+// "Gestures": a card per button that unfolds, each on its own, to its three gestures. A gesture opens its page, its switch turns
+// it on or off; folded, the button lists those that are on. The cards sit closer than sections do, as a pair.
 @Composable
-private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
     val c = context()
     Heading(string(R.string.gestures))
-    Button.entries.forEach { b ->
+    Button.entries.forEach { b -> Column {
         val triggers = Trigger.entries.filter { it.button==b }
-        val last = b==Button.entries.last()
         var open by rememberSaveable { mutableStateOf(b==Button.Up) }
         val turn by animateFloatAsState(if(open) 180f else 0f)
-        val used = triggers.filter { c.used(it) }.map { stringResource(R.string.gesture_summary,string(it.title),string(c.action(it).title)) }
-        // Only the ends of the group are round: 0 of 3 is its first row, 2 its last.
-        SegmentedListItem({ open=!open },segment(if(b==Button.entries.first()) 0 else if(last && !open) 2 else 1,3),
+        val used = triggers.filter { c.used(it) }.map { stringResource(R.string.pair,string(it.title),string(c.action(it).title)) }
+        SegmentedListItem({ open=!open },segment(0,if(open) triggers.size+1 else 1),
             Modifier.semantics { if(open) collapse { open=false; true } else expand { open=true; true } },
             leadingContent={ Glyph(b.icon) },
             supportingContent=if(open) null else { { Text(used.joinToString("\n").ifEmpty { onOff(false) }) } },
             trailingContent={ Icon(painterResource(R.drawable.ic_expand),null,Modifier.rotate(turn)) },
             colors=rowColors()) { Title(string(b.title)) }
         AnimatedVisibility(open) {
-            Column(verticalArrangement=Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                triggers.forEachIndexed { i,t -> Gesture(segment(if(last && i==triggers.lastIndex) 2 else 1,3),t) }
+            Column(Modifier.padding(top=ListItemDefaults.SegmentedGap),Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                triggers.forEachIndexed { i,t -> Gesture(segment(i+1,triggers.size+1),t) }
             }
         }
-    }
+    } }
 }
 
 // As Android's rows that both open a page and have a switch: a line between the two.

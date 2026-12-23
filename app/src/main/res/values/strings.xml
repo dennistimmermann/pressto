@@ -64,7 +64,7 @@
  <string name="turn_on">Turn on</string>
  <string name="use">Use %1$s</string>
  <string name="gestures">Gestures</string>
- <string name="gesture_summary">%1$s: %2$s</string>
+ <string name="pair">%1$s: %2$s</string>
  <string name="double_tap">Double tap</string>
  <string name="triple_tap">Triple tap</string>
  <string name="use_double">Use double tap</string>
