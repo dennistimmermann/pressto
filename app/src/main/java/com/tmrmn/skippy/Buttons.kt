@@ -82,7 +82,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     }
 
     override fun onSharedPreferenceChanged(p:SharedPreferences, key:String?) {
-        off=offApps()
+        if(key=="offApps") off=offApps()
         if(!on()) taps.flush()
         // Its page shows it as it is set.
         if(key=="sideNote" || key=="sideNoteAt") if(sideNote()) note.move(getString(action(Button.Up).title)) else note.hide()

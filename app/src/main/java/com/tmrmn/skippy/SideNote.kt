@@ -88,7 +88,8 @@ class SideNote(c:Context): View(c) {
 
     private fun place(p:LP) = p.apply {
         val screen=wm.currentWindowMetrics.bounds
-        if(height>width) y=screen.height()*context.sideNoteAt()/100-height/2 else x=screen.width()*context.sideNoteAt()/100-width/2
+        fun at(edge:Int, length:Int) = (edge*context.sideNoteAt()/100-length/2).coerceIn(0,edge-length)
+        if(height>width) y=at(screen.height(),height) else x=at(screen.width(),width)
     }
 
     fun hide() {
