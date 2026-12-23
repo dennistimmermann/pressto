@@ -153,7 +153,7 @@
  <string name="press_again">And once more!</string>
  <string name="press_done">That’s it!</string>
  <string name="skip">Skip</string>
- <string name="hello">Hi there!</string>
+ <string name="hello">Hi there, nice to meet you! 👋</string>
  <string name="settings">Settings</string>
  <plurals name="apps">
   <item quantity="one">%d app</item>
