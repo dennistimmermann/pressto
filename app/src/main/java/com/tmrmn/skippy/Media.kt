@@ -35,7 +35,7 @@ fun Context.openAccess() = startActivity(Intent(Settings.ACTION_NOTIFICATION_LIS
 fun Context.song() = prefs.getBoolean("song",true) && access()
 
 // The app a media action starts when nothing plays, or null; one no longer installed counts as none.
-fun Context.preferred(t:Trigger) = prefs.getString(t.app,null)?.takeIf { receiver(it)!=null }
+fun Context.preferred(t:Trigger) = prefs.getString(t.app,null)?.takeIf { action(t).starts && receiver(it)!=null }
 
 // What a player app gets media keys with while it is closed.
 private val button = Intent(Intent.ACTION_MEDIA_BUTTON)
@@ -59,8 +59,13 @@ class Media(private val c:Context, private val note:(Line)->Unit) {
     private val sessions=c.getSystemService(MediaSessionManager::class.java)
     private var connection:ServiceConnection?=null
 
-    // Whether play / pause will play rather than pause; without access only sound tells.
-    fun plays() = !(current()?.playing ?: audio.isMusicActive)
+    // Whether an action will play (or pause), null for any other; for play / pause without access only sound tells.
+    fun plays(a:Action) = when(a) {
+        Action.PlayPause -> !(current()?.playing ?: audio.isMusicActive)
+        Action.Play -> true
+        Action.Pause -> false
+        else -> null
+    }
 
     // Whatever plays gets the key. With a preferred app, silence means play: a paused player (seen only with access) resumes, else
     // the app starts.
@@ -69,9 +74,9 @@ class Media(private val c:Context, private val note:(Line)->Unit) {
         val starts=app!=null && !audio.isMusicActive && now==null
         val resumes=app!=null && now!=null && !now.playing
         // What it will be, not what the player still says; a skip leaves that to the player.
-        val playing=if(starts || resumes) true else if(a==Action.PlayPause) plays() else null
+        val playing=if(starts || resumes) true else plays(a)
         // A skip shows the song it leads to, anything else the one it is about.
-        val before=now?.takeIf { a!=Action.PlayPause && !resumes }?.line()?.text
+        val before=now?.takeIf { playing==null }?.line()?.text
         if(starts) start(app!!)
         else if(resumes) now!!.transportControls.play()
         else for(k in edges) audio.dispatchMediaKeyEvent(KeyEvent(k,a.media))

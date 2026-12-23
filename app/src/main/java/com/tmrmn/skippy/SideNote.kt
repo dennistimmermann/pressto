@@ -71,6 +71,7 @@ class SideNote(c:Context): View(c) {
         const val picture=34f   // the cover
         const val corner=6f     // its corners
         const val symbol=12f    // play or pause
+        const val blank=50      // the tile in its place, in the text's colour
         const val shade=110     // over the cover, under play or pause
         const val gap=8f        // between these and the text
         const val thin=2.5f     // the progress, under the text
@@ -180,9 +181,9 @@ class SideNote(c:Context): View(c) {
         // Of the longest, with the progress.
         val wide=maxOf(measure(title,false),measure(artist,true),if(line.length>0) least*scale else 0f)
         val depth=if(line.song) deeper*tall else SideNote.depth*scale
-        // Play or pause has its own place without a cover to sit on.
-        val apart=line.playing!=null && line.cover==null
-        private val inner=(if(line.cover!=null) picture*tall+gap*scale else 0f)+(if(apart) symbol*tall+gap*scale else 0f)+wide
+        // Play or pause sits on a song's cover, else before the action's name.
+        val apart=line.playing!=null && !line.song
+        private val inner=(if(line.song) picture*tall+gap*scale else 0f)+(if(apart) symbol*tall+gap*scale else 0f)+wide
         private val bend=Bend(radius,depth)
         // Long enough for its curves, however short the text.
         val length=maxOf(inner+2*(bend.at(clear*scale)+pad*scale),4*bend.reach)
@@ -255,20 +256,18 @@ class SideNote(c:Context): View(c) {
         var x=0f
         ink.alpha=(255*alpha).toInt()
         shine.color=Color.argb(ink.alpha,255,255,255)
-        line.cover?.let {
+        if(line.song) {
             val half=picture*tall/2
-            withTranslation(x+half,0f) { rotate(upright); cover(it,half,line.playing!=null) }
+            withTranslation(x+half,0f) { rotate(upright); cover(line.cover,half,line.playing!=null) }
             // White, whatever the text's colour, as the cover is darkened for it.
-            line.playing?.let { withTranslation(x+half,0f) { symbol(it,symbol*tall/2,shine) } }
+            line.playing?.let { withTranslation(x+half,0f) { symbol(it,symbol*tall/2,if(line.cover!=null) shine else ink) } }
             x+=picture*tall+gap*scale
         }
-        // Without a cover, play or pause comes first for an action, last for a song.
-        fun state() = line.playing?.takeIf { c.apart }?.let {
+        if(c.apart) {
             val half=symbol*tall/2
-            withTranslation(x+half,0f) { symbol(it,half,ink) }
+            withTranslation(x+half,0f) { symbol(line.playing!!,half,ink) }
             x+=symbol*tall+gap*scale
         }
-        if(!line.song) state()
         var y=-(height(c,false)+if(c.artist.isEmpty()) 0f else height(c,true))/2-if(line.length>0) lift*tall else 0f
         listOf(c.title,c.artist).forEachIndexed { i,text ->
             if(text.isEmpty()) return@forEachIndexed
@@ -280,8 +279,6 @@ class SideNote(c:Context): View(c) {
         }
         if(line.length>0) progress(c,x)
         ink.alpha=(255*alpha).toInt()
-        x+=c.wide+gap*scale
-        if(line.song) state()
     }
     private fun height(c:Content, second:Boolean) = c.pen(second).run { descent()-ascent() }
 
@@ -300,8 +297,11 @@ class SideNote(c:Context): View(c) {
         postInvalidateDelayed(tick)
     }
 
-    private fun Canvas.cover(b:Bitmap, half:Float, dark:Boolean) {
+    // A song without one gets a plain tile.
+    private fun Canvas.cover(b:Bitmap?, half:Float, dark:Boolean) {
         clipPath(Path().apply { addRoundRect(-half,-half,half,half,corner*tall,corner*tall,Path.Direction.CW) })
+        if(b==null) return drawColor(ink.color and 0xFFFFFF or ((blank*alpha).toInt() shl 24))
+
         // Its middle square: some covers are wide.
         val side=min(b.width,b.height)
         val left=(b.width-side)/2

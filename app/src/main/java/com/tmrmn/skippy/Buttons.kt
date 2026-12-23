@@ -96,10 +96,12 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     }
 
     // Play / pause says which of the two it does, Open app which app.
-    private fun line(t:Trigger) = when(val a=action(t)) {
-        Action.PlayPause -> media.plays().let { Line(getString(if(it) R.string.play else R.string.pause),playing=it) }
-        Action.OpenApp -> Line(picked(t)?.let { packageManager.getApplicationInfo(it,0).loadLabel(packageManager).toString() } ?: getString(a.title))
-        else -> Line(getString(a.title))
+    private fun line(t:Trigger):Line {
+        val a=action(t)
+        media.plays(a)?.let { return Line(getString(if(it) R.string.play else R.string.pause),playing=it) }
+
+        val app=if(a==Action.OpenApp) picked(t) else null
+        return Line(app?.let { packageManager.getApplicationInfo(it,0).loadLabel(packageManager).toString() } ?: getString(a.title))
     }
 
     private fun extend() { quiet=SystemClock.uptimeMillis()+pause()*1000 }

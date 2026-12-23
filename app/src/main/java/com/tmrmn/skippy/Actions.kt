@@ -10,6 +10,8 @@ import android.view.KeyEvent
 // opening one. Prefs keep the index, so new actions go at the end once released.
 enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
     PlayPause(R.string.play_pause,media=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE),
+    Play(R.string.play,media=KeyEvent.KEYCODE_MEDIA_PLAY),
+    Pause(R.string.pause,media=KeyEvent.KEYCODE_MEDIA_PAUSE),
     Next(R.string.next_track,media=KeyEvent.KEYCODE_MEDIA_NEXT),
     PreviousTrack(R.string.previous_track,media=KeyEvent.KEYCODE_MEDIA_PREVIOUS),
     Lock(R.string.lock_screen,AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN),
@@ -17,7 +19,10 @@ enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
     Notifications(R.string.notifications,AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS),
     QuickSettings(R.string.quick_settings,AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS),
     PreviousApp(R.string.previous_app),
-    OpenApp(R.string.open_app),
+    OpenApp(R.string.open_app);
+
+    // Whether it may start the preferred app.
+    val starts get() = media!=0 && this!=Pause
 }
 
 // The volume buttons.

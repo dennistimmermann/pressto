@@ -135,7 +135,7 @@ fun TriggerPage(t:Trigger) {
                 { Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration.title),t.page(Part.Vibration),on) },
             )
         }
-        if(action.media!=0 || action==Action.OpenApp) item {
+        if(action.starts || action==Action.OpenApp) item {
             val pkg = c.picked(t)
             val app = remember(pkg) { pkg?.let { p -> c.launcherApps { it==p }.firstOrNull() } }
             Section(null,{ Link(it,if(action==Action.OpenApp) R.drawable.ic_grid_view else R.drawable.ic_music_note,string(if(action==Action.OpenApp) R.string.app else R.string.preferred),app?.name ?: string(R.string.none),t.page(Part.App),on,app?.icon) })
