@@ -16,7 +16,10 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 
 // The settings, all that Android's backup takes (res/xml/data_extraction_rules.xml); local holds what belongs to this phone.
-val Context.prefs get() = getSharedPreferences("skippy",0)
+val Context.prefs:SharedPreferences get() {
+    tick.intValue // so whatever a page reads here, it reads again on a change
+    return getSharedPreferences("skippy",0)
+}
 val Context.local get() = getSharedPreferences("local",0)
 fun Context.on() = prefs.getBoolean("on",true)
 

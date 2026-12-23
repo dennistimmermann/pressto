@@ -169,18 +169,18 @@ fun TimingPage() {
 
     Screen(string(R.string.timing)) {
         item { Press(Button.Up,centred) }
-        item { Adjust(string(R.string.gap),c.gap(),100..400,R.string.ms,string(R.string.quick) to string(R.string.relaxed),unit=10) { c.prefs.edit().putInt("gap",it).apply() } }
+        item { Adjust(string(R.string.gap),c.gap(),100..400,R.string.ms,string(R.string.quick) to string(R.string.relaxed)) { c.prefs.edit().putInt("gap",it).apply() } }
         item { Section(null,{ PrefSwitch(it,R.drawable.ic_touch_app,string(R.string.third),"third",c.third(),string(R.string.third_summary)) }) }
         item { Note(string(R.string.timing_note)) }
     }
 }
 
-// A number's card, as Kinn's: title and value, the slider, and its ends' names below. shown formats the value; it snaps to unit.
+// A number's card, as Kinn's: title and value, the slider, and its ends' names below. shown formats the value.
 @Composable
-private fun Adjust(title:String, value:Int, range:IntRange, shown:Int, ends:Pair<String,String>, enabled:Boolean=true, unit:Int=1, change:(Int)->Unit) {
+private fun Adjust(title:String, value:Int, range:IntRange, shown:Int, ends:Pair<String,String>, enabled:Boolean=true, change:(Int)->Unit) {
     val colors = MaterialTheme.colorScheme
     val text = stringResource(shown,value)
-    // The thumb follows the finger itself; only saved values snap.
+    // The thumb follows the finger itself; saved values snap to whole ones.
     var drag by remember { mutableStateOf<Float?>(null) }
     Surface(shape=RoundedCornerShape(28.dp),color=colors.surfaceBright) {
         Column(Modifier.padding(18.dp).alpha(if(enabled) 1f else .38f),Arrangement.spacedBy(12.dp)) {
@@ -188,7 +188,7 @@ private fun Adjust(title:String, value:Int, range:IntRange, shown:Int, ends:Pair
                 Text(title,Modifier.weight(1f),style=MaterialTheme.typography.bodyLarge)
                 Text(text,color=colors.primary,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyLarge)
             }
-            Slider(drag ?: value.toFloat(),{ drag=it; ((it/unit).roundToInt()*unit).let { v -> if(v!=value) change(v) } },
+            Slider(drag ?: value.toFloat(),{ drag=it; it.roundToInt().let { v -> if(v!=value) change(v) } },
                 Modifier.semantics { contentDescription=title; stateDescription=text },enabled,
                 valueRange=range.first.toFloat()..range.last.toFloat(),onValueChangeFinished={ drag=null })
             Row {

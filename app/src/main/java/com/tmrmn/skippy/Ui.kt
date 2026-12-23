@@ -41,8 +41,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Bumped by Main on any preference change and on resume. Composables call context(), which reads it, and then read
-// prefs and Setup directly, so they recompose whenever either may have changed.
+// Bumped by Main on any preference change and on resume. prefs reads it, and so does context(), for Setup: composables that
+// use them recompose whenever either may have changed.
 val tick = mutableIntStateOf(0)
 
 @Composable
