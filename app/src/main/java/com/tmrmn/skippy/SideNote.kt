@@ -75,7 +75,7 @@ class SideNote(c:Context): View(c) {
     private val scale=resources.displayMetrics.density
     private val face=Typeface.create("variable-title-small",Typeface.NORMAL)
     private val bold=Typeface.create(face,600,false)
-    // A song's two lines need more room in a large font.
+    // As scale, for what grows with a large font: a song's depth, its cover, and play or pause.
     private val tall get()=scale*maxOf(1f,resources.configuration.fontScale)
     private val ground=Paint(Paint.ANTI_ALIAS_FLAG)
     private val ink=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { typeface=face }
@@ -162,7 +162,7 @@ class SideNote(c:Context): View(c) {
         // Of the longer of the two.
         val wide=maxOf(measure(title,false),measure(artist,true))
         val start=(flare+if(line.song) inset else round+pad)*scale
-        val length=2*start+(if(line.cover!=null) (picture+gap)*scale else 0f)+(if(line.playing!=null) (symbol+gap)*scale else 0f)+wide
+        val length=2*start+(if(line.cover!=null) picture*tall+gap*scale else 0f)+(if(line.playing!=null) symbol*tall+gap*scale else 0f)+wide
         val depth=if(line.song) deeper*tall else SideNote.depth*scale
 
         // The pen for the title or, below it, the artist.
@@ -235,15 +235,15 @@ class SideNote(c:Context): View(c) {
         var x=0f
         ink.alpha=(255*alpha).toInt()
         line.cover?.let {
-            val half=picture*scale/2
+            val half=picture*tall/2
             withTranslation(x+half,0f) { rotate(upright); cover(it,half) }
-            x+=(picture+gap)*scale
+            x+=picture*tall+gap*scale
         }
         // Playing or paused comes first for an action, last for a song.
         fun state() = line.playing?.let {
-            val half=symbol*scale/2
+            val half=symbol*tall/2
             withTranslation(x+half,0f) { symbol(it,half) }
-            x+=(symbol+gap)*scale
+            x+=symbol*tall+gap*scale
         }
         if(!line.song) state()
         var y=-(height(c,false)+if(c.artist.isEmpty()) 0f else height(c,true))/2
@@ -275,7 +275,7 @@ class SideNote(c:Context): View(c) {
     }
 
     private fun Canvas.cover(b:Bitmap, half:Float) {
-        clipPath(Path().apply { addRoundRect(-half,-half,half,half,corner*scale,corner*scale,Path.Direction.CW) })
+        clipPath(Path().apply { addRoundRect(-half,-half,half,half,corner*tall,corner*tall,Path.Direction.CW) })
         // Its middle square: some covers are wide.
         val side=min(b.width,b.height)
         val left=(b.width-side)/2

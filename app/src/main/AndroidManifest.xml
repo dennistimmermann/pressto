@@ -27,5 +27,13 @@
    <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
    <meta-data android:name="android.service.notification.disabled_filter_types" android:value="conversations|alerting|ongoing|silent"/>
   </service>
+  <!-- Exported without a permission because all it can do is switch Skippy on or off (Automation.kt). -->
+  <receiver android:name=".Automation" android:exported="true">
+   <intent-filter>
+    <action android:name="com.tmrmn.skippy.action.ON"/>
+    <action android:name="com.tmrmn.skippy.action.OFF"/>
+    <action android:name="com.tmrmn.skippy.action.TOGGLE"/>
+   </intent-filter>
+  </receiver>
  </application>
 </manifest>

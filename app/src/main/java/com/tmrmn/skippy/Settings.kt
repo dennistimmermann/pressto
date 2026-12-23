@@ -22,7 +22,7 @@ fun Settings() {
                 colors.errorContainer,colors.onErrorContainer,string(R.string.turn_on)) { turnOn(c,nav) }
         }
         // The switch only means something while Skippy can run; the notice above says how to fix that first.
-        if(service) item { MainSwitch(string(R.string.use),c.on()) { c.prefs.edit().putBoolean("on",it).apply() } }
+        if(service) item { MainSwitch(string(R.string.use),c.on()) { c.turn(it) } }
         item {
             Section(string(R.string.double_tap),*doubles.map { t -> @Composable { s:ListItemShapes -> Link(s,t.button.icon,string(t.button.title),string(c.action(t).title),t.page()) } }.toTypedArray())
         }
