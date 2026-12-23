@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -66,7 +67,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
 
     // A screenshot would show the label, and has Android's own animation.
     private fun run(a:Action) {
-        if(labelled() && a!=Action.Screenshot) label.show(getString(a.title))
+        if(labelled() && a!=Action.Screenshot) label.show(getString(a.title)) else label.hide()
         perform(a)
     }
 
@@ -85,6 +86,12 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onSharedPreferenceChanged(p:SharedPreferences, key:String?) {
         off=offApps()
         if(!on()) taps.flush()
+    }
+
+    // Turned, the buttons are at another edge.
+    override fun onConfigurationChanged(c:Configuration) {
+        super.onConfigurationChanged(c)
+        label.hide()
     }
 
     override fun onInterrupt() {}
