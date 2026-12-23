@@ -59,7 +59,7 @@ class SideNote(c:Context): View(c) {
         const val depth=36f     // how far it comes out
         const val deeper=46f    // as depth, for a song
         const val pad=10f       // between the curve at its ends and what it shows
-        const val clear=9f      // how close to its outer edge that gets
+        const val clear=5f      // how close to its outer edge that gets
         const val font=15f      // the text, in sp
         const val small=12f     // the artist
         const val out=350L
@@ -68,12 +68,15 @@ class SideNote(c:Context): View(c) {
         const val grow=150L     // to another length, between the two
         const val tick=250L     // between looks at the time
         const val longest=260f  // the text, cut off beyond
-        const val picture=30f   // the cover
-        const val corner=5f     // its corners
+        const val picture=34f   // the cover
+        const val corner=6f     // its corners
         const val symbol=12f    // play or pause
         const val shade=110     // over the cover, under play or pause
         const val gap=8f        // between these and the text
-        const val thin=3.5f     // the progress, along its outer edge
+        const val thin=2.5f     // the progress, under the text
+        const val under=6.5f    // its middle, from the note's edge
+        const val lift=4f       // the text, moved up for it
+        const val least=60f     // its shortest, however short the text
     }
     private val wm=c.getSystemService(WindowManager::class.java)
     private val display=c.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
@@ -85,7 +88,7 @@ class SideNote(c:Context): View(c) {
     private val tall get()=scale*maxOf(1f,resources.configuration.fontScale)
     private val radius get()=context.sideNoteRadius()*scale
     private val ground=Paint(Paint.ANTI_ALIAS_FLAG)
-    private val ink=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { typeface=face }
+    private val ink=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { typeface=face; strokeCap=Paint.Cap.ROUND }
     private val shine=Paint(Paint.ANTI_ALIAS_FLAG)
     private val path=Path()
     // The edge it is on, as Android's screen is turned: 0 right, 1 top, 2 left, 3 bottom.
@@ -174,8 +177,8 @@ class SideNote(c:Context): View(c) {
     private inner class Content(val line:Line) {
         val title=cut(line.title,false)
         val artist=cut(line.artist.orEmpty(),true)
-        // Of the longer of the two.
-        val wide=maxOf(measure(title,false),measure(artist,true))
+        // Of the longest, with the progress.
+        val wide=maxOf(measure(title,false),measure(artist,true),if(line.length>0) least*scale else 0f)
         val depth=if(line.song) deeper*tall else SideNote.depth*scale
         // Play or pause has its own place without a cover to sit on.
         val apart=line.playing!=null && line.cover==null
@@ -238,12 +241,9 @@ class SideNote(c:Context): View(c) {
         canvas.drawPath(path,ground)
 
         canvas.clipPath(path)
-        // The progress keeps to the outer edge, the rest is centred on what it leaves.
-        val thick=if(content.line.length>0) thin*scale else 0f
-        val middle=low-thick-(deep-thick)/2
+        val middle=low-deep/2
         // Lying, the text is always upright; along a side it can be flipped.
         val over=edge==3 || edge%2==0 && context.sideNoteFlip()
-        if(thick>0) canvas.progress(low-thick,low,over)
         if(over) canvas.rotate(180f,size/2,middle)
         canvas.translate((size-content.length)/2+content.start,middle)
         canvas.draw(content,-turn-if(over) 180f else 0f)
@@ -269,7 +269,7 @@ class SideNote(c:Context): View(c) {
             x+=symbol*tall+gap*scale
         }
         if(!line.song) state()
-        var y=-(height(c,false)+if(c.artist.isEmpty()) 0f else height(c,true))/2
+        var y=-(height(c,false)+if(c.artist.isEmpty()) 0f else height(c,true))/2-if(line.length>0) lift*tall else 0f
         listOf(c.title,c.artist).forEachIndexed { i,text ->
             if(text.isEmpty()) return@forEachIndexed
 
@@ -278,22 +278,25 @@ class SideNote(c:Context): View(c) {
             drawText(text,x,y-pen.ascent(),pen)
             y+=height(c,i==1)
         }
+        if(line.length>0) progress(c,x)
         ink.alpha=(255*alpha).toInt()
         x+=c.wide+gap*scale
         if(line.song) state()
     }
     private fun height(c:Content, second:Boolean) = c.pen(second).run { descent()-ascent() }
 
-    // How far the song is, from top to bottom of the bezel's drawing: a dim line, bright up to there, that starts where the text does.
-    private fun Canvas.progress(top:Float, bottom:Float, back:Boolean) {
-        val line=content.line
-        // Its ends are cut by the note's corners.
-        val from=Bend(radius,deep).at((bottom-top)/2)
-        val part=from+(size-2*from)*line.position().coerceIn(0,line.length)/line.length
+    // How far the song is, under its text from x: a dim line, bright up to there.
+    private fun Canvas.progress(c:Content, x:Float) {
+        val line=c.line
+        val y=c.depth/2-under*tall
+        val half=thin*tall/2
+        val from=x+half
+        val long=c.wide-2*half
+        ink.strokeWidth=2*half
         ink.alpha=(255*alpha).toInt()*30/100
-        drawRect(0f,top,size,bottom,ink)
+        drawLine(from,y,from+long,y,ink)
         ink.alpha=(255*alpha).toInt()
-        if(back) drawRect(size-part,top,size,bottom,ink) else drawRect(0f,top,part,bottom,ink)
+        drawLine(from,y,from+long*line.position().coerceIn(0,line.length)/line.length,y,ink)
         postInvalidateDelayed(tick)
     }
 
