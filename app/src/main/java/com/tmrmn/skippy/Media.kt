@@ -41,9 +41,7 @@ private val button = Intent(Intent.ACTION_MEDIA_BUTTON)
 fun Context.players() = packageManager.queryBroadcastReceivers(button,0).map { it.activityInfo.packageName }.toSet()
 private fun Context.receiver(pkg:String) = packageManager.queryBroadcastReceivers(Intent(button).setPackage(pkg),0).firstOrNull()?.activityInfo?.let { ComponentName(pkg,it.name) }
 
-class Song(val text:String, val cover:Bitmap?)
-
-class Media(private val c:Context, private val note:(Song)->Unit) {
+class Media(private val c:Context, private val note:(Line)->Unit) {
     // In ms.
     private companion object {
         const val again=3000L   // to the second play for a preferred app; Spotify takes 2 s to start
@@ -57,22 +55,27 @@ class Media(private val c:Context, private val note:(Song)->Unit) {
     private val sessions=c.getSystemService(MediaSessionManager::class.java)
     private var connection:ServiceConnection?=null
 
+    // Whether play / pause will play rather than pause; without access only sound tells.
+    fun plays() = !(current()?.playing ?: audio.isMusicActive)
+
     // Whatever plays gets the key. With a preferred app, silence means play: a paused player (seen only with access) resumes, else
     // the app starts.
     fun press(a:Action, app:String?) {
         val now=current()
         val starts=app!=null && !audio.isMusicActive && now==null
         val resumes=app!=null && now!=null && !now.playing
+        // What it will be, not what the player still says; a skip leaves that to the player.
+        val playing=if(starts || resumes) true else if(a==Action.PlayPause) plays() else null
         // A skip shows the song it leads to, anything else the one it is about.
-        val before=now?.takeIf { a!=Action.PlayPause && !resumes }?.song()?.text
+        val before=now?.takeIf { a!=Action.PlayPause && !resumes }?.line()?.text
         if(starts) start(app!!)
         else if(resumes) now!!.transportControls.play()
         else for(k in edges) audio.dispatchMediaKeyEvent(KeyEvent(k,a.media))
 
         if(!c.sideNote() || !c.song()) return
-        follow(before,starts,SystemClock.uptimeMillis()+if(starts) hold else change)
+        follow(before,starts,playing,SystemClock.uptimeMillis()+if(starts) hold else change)
         // Previous may only have restarted the song.
-        if(a==Action.PreviousTrack && before!=null) handler.postDelayed({ current()?.song()?.let { if(it.text==before) note(it) } },restart)
+        if(a==Action.PreviousTrack && before!=null) handler.postDelayed({ current()?.line()?.let { if(it.text==before) note(it) } },restart)
     }
 
     // Android lets a closed app start playing only while an app that may do so itself, as Skippy's service, is connected to it.
@@ -93,12 +96,12 @@ class Media(private val c:Context, private val note:(Song)->Unit) {
         handler.postDelayed(::release,hold)
     }
 
-    // Shows the song once it is another than before, and again when its cover comes later.
-    private fun follow(before:String?, starts:Boolean, until:Long, shown:Song?=null) {
-        val song=current()?.takeIf { !starts || it.playing }?.song()?.takeIf { it.text!=before }
-        val new=song!=null && (song.text!=shown?.text || song.cover!=null && shown.cover?.sameAs(song.cover)!=true)
+    // Shows the song once it is another than before, and again when its cover or length comes later.
+    private fun follow(before:String?, starts:Boolean, playing:Boolean?, until:Long, shown:Line?=null) {
+        val song=current()?.takeIf { !starts || it.playing }?.line(playing)?.takeIf { it.text!=before }
+        val new=song!=null && (song.text!=shown?.text || song.playing!=shown.playing || song.length!=shown.length || song.cover!=null && shown.cover?.sameAs(song.cover)!=true)
         if(new) note(song!!)
-        if(SystemClock.uptimeMillis()<until) handler.postDelayed({ follow(before,starts,until,if(new) song else shown) },look)
+        if(SystemClock.uptimeMillis()<until) handler.postDelayed({ follow(before,starts,playing,until,if(new) song else shown) },look)
     }
 
     // The player that plays, else one that is paused.
@@ -108,13 +111,16 @@ class Media(private val c:Context, private val note:(Song)->Unit) {
     }
     private val MediaController.playing get() = playbackState?.isActive==true
 
-    private fun MediaController.song():Song? {
+    private fun MediaController.line(playing:Boolean?=null):Line? {
         val m=metadata ?: return null
         fun text(vararg keys:String) = keys.firstNotNullOfOrNull { m.getString(it)?.ifBlank { null } }
         val title=text(MediaMetadata.METADATA_KEY_TITLE,MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: return null
         val artist=text(MediaMetadata.METADATA_KEY_ARTIST,MediaMetadata.METADATA_KEY_ALBUM_ARTIST,MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
         val cover=listOf(MediaMetadata.METADATA_KEY_ALBUM_ART,MediaMetadata.METADATA_KEY_ART,MediaMetadata.METADATA_KEY_DISPLAY_ICON).firstNotNullOfOrNull { m.getBitmap(it) }
-        return Song(listOfNotNull(title,artist).joinToString(" · "),cover)
+        return Line(listOfNotNull(title,artist).joinToString(" · "),playing ?: this.playing,cover,m.getLong(MediaMetadata.METADATA_KEY_DURATION)) {
+            val s=playbackState
+            if(s==null) 0 else s.position+if(s.state==PlaybackState.STATE_PLAYING) ((SystemClock.elapsedRealtime()-s.lastPositionUpdateTime)*s.playbackSpeed).toLong() else 0
+        }
     }
 
     fun stop() {

@@ -15,9 +15,9 @@ import android.graphics.Typeface
 import android.hardware.display.DisplayManager
 import android.text.TextPaint
 import android.text.TextUtils
+import android.text.format.DateUtils
 import android.view.Display
 import android.view.Gravity
-import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams as LP
@@ -25,6 +25,7 @@ import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import androidx.core.animation.doOnEnd
+import androidx.core.graphics.withTranslation
 import kotlin.math.min
 
 // Side Note's switch and its height: the middle's distance from the top of the upright screen, in % (its page has both).
@@ -32,6 +33,12 @@ fun Context.sideNote() = prefs.getBoolean("sideNote",true)
 // By default halfway, near a Pixel 11 Pro's volume buttons (47); Android doesn't tell where they are.
 fun Context.sideNoteAt() = prefs.getInt("sideNoteAt",50)
 val sideNoteRange = 10..90
+// Which side of the upright phone it is on; Android doesn't tell that of the buttons either. Flipped, its text reads the other way.
+fun Context.sideNoteLeft() = prefs.getBoolean("sideNoteLeft",false)
+fun Context.sideNoteFlip() = prefs.getBoolean("sideNoteFlip",false)
+
+// What Side Note shows: an action's name, or a song. playing: the ▶ or ⏸ before it, null for none; position in ms, read as it is drawn.
+class Line(val text:String, val playing:Boolean?=null, val cover:Bitmap?=null, val length:Long=0, val position:()->Long={ 0 })
 
 // Side Note, the action's name or the song after a double tap: it bulges out of the screen's edge beside the volume buttons, black as the bezel and with
 // corners that flow into it, stays a moment and slips back. Takes no touches. Sizes in dp, times in ms.
@@ -47,21 +54,24 @@ class SideNote(c:Context): View(c) {
         const val back=200L
         const val read=2500L    // as stay, for a song and until it comes
         const val turn=250L     // from the action's name to the song
+        const val tick=250L     // between looks at the time
         const val longest=260f  // the text, cut off beyond
         const val picture=26f   // the cover
         const val corner=5f     // its corners
-        const val gap=8f        // between it and the text
+        const val symbol=12f    // play or pause
+        const val gap=8f        // between these, the text and the time
     }
     private val wm=c.getSystemService(WindowManager::class.java)
     private val display=c.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
     // Not density: bitmaps and canvases have their own, which would win in their extensions.
     private val scale=resources.displayMetrics.density
     private val black=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=Color.BLACK }
-    private val white=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color=Color.WHITE; textAlign=Paint.Align.CENTER; typeface=Typeface.create("variable-title-small",Typeface.NORMAL) }
+    private val white=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color=Color.WHITE; fontFeatureSettings="tnum"; typeface=Typeface.create("variable-title-small",Typeface.NORMAL) }
     private val path=Path()
+    private var line=Line("")
     private var text=""
-    private var cover:Bitmap?=null
-    private var rotation=Surface.ROTATION_0
+    // The edge it is on, as Android's screen is turned: 0 right, 1 top, 2 left, 3 bottom.
+    private var edge=0
     // Its length along the edge, and what it had before a swap.
     private var length=0f
     private var old=0f
@@ -76,23 +86,17 @@ class SideNote(c:Context): View(c) {
     private val leave=Runnable { leaving=true; animator=animate(shown,0f,back,AccelerateInterpolator(),{ shown=it }) { hide() } }
 
     // The window takes the whole edge, so the note can grow and move without it.
-    fun show(name:String, art:Bitmap?=null, long:Boolean=false) {
+    fun show(l:Line, long:Boolean=false) {
         hide()
-        rotation=display.rotation
-        set(name,art)
+        // The edge with the buttons turns with the phone; Android counts its rotations the same way.
+        edge=(display.rotation+if(context.sideNoteLeft()) 2 else 0)%4
+        set(l)
         old=length
         val thick=(depth*1.3f*scale).toInt()
-        val upright=rotation==Surface.ROTATION_0 || rotation==Surface.ROTATION_180
-        // The edge with the buttons turns with the phone.
-        val edge=when(rotation) {
-            Surface.ROTATION_90 -> Gravity.TOP
-            Surface.ROTATION_180 -> Gravity.LEFT
-            Surface.ROTATION_270 -> Gravity.BOTTOM
-            else -> Gravity.RIGHT
-        }
+        val upright=edge%2==0
         wm.addView(this,LP(if(upright) thick else LP.MATCH_PARENT,if(upright) LP.MATCH_PARENT else thick,LP.TYPE_ACCESSIBILITY_OVERLAY,
             LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCHABLE or LP.FLAG_LAYOUT_IN_SCREEN or LP.FLAG_LAYOUT_NO_LIMITS,PixelFormat.TRANSLUCENT).apply {
-            gravity=edge
+            gravity=listOf(Gravity.RIGHT,Gravity.TOP,Gravity.LEFT,Gravity.BOTTOM)[edge]
             setFitInsetsTypes(0)
             layoutInDisplayCutoutMode=LP.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         })
@@ -101,11 +105,11 @@ class SideNote(c:Context): View(c) {
     }
 
     // Shows a song in the action's place, or pops out with it if the note is gone.
-    fun swap(name:String, art:Bitmap?) {
-        if(parent==null || leaving) return show(name,art,true)
+    fun swap(l:Line) {
+        if(parent==null || leaving) return show(l,true)
         val before=text
         old=long()
-        set(name,art)
+        set(l)
         // Only its cover came later: the text stays.
         fades=text!=before
         swapping?.cancel()
@@ -113,9 +117,9 @@ class SideNote(c:Context): View(c) {
         linger(read)
     }
 
-    // While its height is set: moves it there and keeps it, instead of popping it out anew.
-    fun move(name:String) {
-        if(parent==null || leaving) return show(name)
+    // While its page sets it: moves or turns it and keeps it, instead of popping it out anew.
+    fun move(l:Line) {
+        if(parent==null || leaving) return show(l)
         invalidate()
         linger(stay)
     }
@@ -127,13 +131,16 @@ class SideNote(c:Context): View(c) {
 
     private fun long() = old+(length-old)*swapped
 
-    private fun set(name:String, art:Bitmap?) {
+    private fun set(l:Line) {
+        line=l
         white.textSize=size*scale*resources.configuration.fontScale
-        text=TextUtils.ellipsize(name,white,longest*scale,TextUtils.TruncateAt.END).toString()
-        cover=art
-        length=white.measureText(text)+2*(flare+round+pad)*scale+art.space
+        text=TextUtils.ellipsize(l.text,white,longest*scale,TextUtils.TruncateAt.END).toString()
+        // As wide as the time gets, so it stays put.
+        val time=if(l.length>0) white.measureText(time(l.length))+gap*scale else 0f
+        length=2*(flare+round+pad)*scale+(if(l.cover!=null) (picture+gap)*scale else 0f)+(if(l.playing!=null) (symbol+gap)*scale else 0f)+white.measureText(text)+time
     }
-    private val Bitmap?.space get() = if(this==null) 0f else (picture+gap)*scale
+    private fun time(at:Long) = "${clock(at)} / ${clock(line.length)}"
+    private fun clock(ms:Long) = DateUtils.formatElapsedTime(ms/1000).removePrefix("0")
 
     fun hide() {
         leaving=false
@@ -152,16 +159,20 @@ class SideNote(c:Context): View(c) {
         start()
     }
 
-    // Drawn as if the bezel were at the top and started at the end that is up when the phone is upright, then turned to its edge.
+    // Drawn as if the bezel were at the top, then turned to its edge.
     override fun onDraw(canvas:Canvas) {
-        when(rotation) {
-            Surface.ROTATION_0 -> { canvas.translate(width.toFloat(),0f); canvas.rotate(90f) }
-            Surface.ROTATION_180 -> { canvas.translate(0f,height.toFloat()); canvas.rotate(-90f) }
-            Surface.ROTATION_270 -> { canvas.translate(width.toFloat(),height.toFloat()); canvas.rotate(180f) }
+        val turn=listOf(90f,0f,-90f,180f)[edge]
+        when(edge) {
+            0 -> canvas.translate(width.toFloat(),0f)
+            2 -> canvas.translate(0f,height.toFloat())
+            3 -> canvas.translate(width.toFloat(),height.toFloat())
         }
-        val edge=maxOf(width,height).toFloat()
+        canvas.rotate(turn)
+        val whole=maxOf(width,height).toFloat()
         val long=long()
-        canvas.translate((edge*context.sideNoteAt()/100-long/2).coerceIn(0f,maxOf(0f,edge-long)),0f)
+        // Drawing starts at the phone's top on its right side, at its bottom on the left.
+        val at=context.sideNoteAt().let { if(context.sideNoteLeft()) 100-it else it }
+        canvas.translate((whole*at/100-long/2).coerceIn(0f,maxOf(0f,whole-long)),0f)
         val deep=depth*scale*shown.coerceAtLeast(0f)
         // It widens as it comes out.
         path.rewind()
@@ -170,25 +181,46 @@ class SideNote(c:Context): View(c) {
 
         canvas.clipPath(path)
         val middle=deep-depth*scale/2
-        // Bottom edge: turned back upright.
-        if(rotation==Surface.ROTATION_270) canvas.rotate(180f,long/2,middle)
-        white.alpha=if(fades) (255*swapped).toInt() else 255
-        val space=cover.space
-        canvas.drawText(text,(long+space)/2,middle-(white.ascent()+white.descent())/2,white)
-        cover?.let { canvas.art(it,(long-length)/2+(flare+round+pad)*scale,middle) }
+        // Lying, the text is always upright; along a side it can be flipped.
+        val over=edge==3 || edge%2==0 && context.sideNoteFlip()
+        if(over) canvas.rotate(180f,long/2,middle)
+        canvas.translate((long-length)/2+(flare+round+pad)*scale,middle)
+        canvas.content(-turn-if(over) 180f else 0f)
     }
 
-    // The cover before the text, its corners rounded, upright as the phone is held.
-    private fun Canvas.art(b:Bitmap, start:Float, middle:Float) {
-        val half=picture*scale/2
-        translate(start+half,middle)
-        if(rotation==Surface.ROTATION_0) rotate(-90f) else if(rotation==Surface.ROTATION_180) rotate(90f)
+    // One after the other from 0, centred on the line; upright: the turn that makes the pictures upright as the phone is held.
+    private fun Canvas.content(upright:Float) {
+        var x=0f
+        fun picture(size:Float, draw:Canvas.(Float)->Unit) {
+            val half=size*scale/2
+            withTranslation(x+half,0f) { rotate(upright); draw(half) }
+            x+=(size+gap)*scale
+        }
+        val base=-(white.ascent()+white.descent())/2
+        white.alpha=if(fades) (255*swapped).toInt() else 255
+        line.cover?.let { picture(picture) { half -> cover(it,half) } }
+        line.playing?.let { picture(symbol) { half -> symbol(it,half) } }
+        drawText(text,x,base,white)
+        if(line.length<=0) return
+
+        x+=white.measureText(text)+gap*scale
+        white.alpha=white.alpha*6/10
+        drawText(time(line.position().coerceIn(0,line.length)),x,base,white)
+        postInvalidateDelayed(tick)
+    }
+
+    private fun Canvas.cover(b:Bitmap, half:Float) {
         clipPath(Path().apply { addRoundRect(-half,-half,half,half,corner*scale,corner*scale,Path.Direction.CW) })
         // Its middle square: some covers are wide.
         val side=min(b.width,b.height)
         val left=(b.width-side)/2
         val top=(b.height-side)/2
         drawBitmap(b,Rect(left,top,left+side,top+side),RectF(-half,-half,half,half),white)
+    }
+
+    private fun Canvas.symbol(playing:Boolean, half:Float) {
+        if(playing) drawPath(Path().apply { moveTo(-half*.7f,-half); lineTo(half,0f); lineTo(-half*.7f,half); close() },white)
+        else for(x in listOf(-half*.8f,half*.2f)) drawRect(x,-half,x+half*.6f,half,white)
     }
 }
 

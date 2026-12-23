@@ -42,7 +42,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val taps=Taps(::gap,::third,::wait,::step) { key -> run(Button.entries.first { it.key==key }) }
     private val note by lazy { SideNote(this) }
-    private val media by lazy { Media(this) { note.swap(it.text,it.cover) } }
+    private val media by lazy { Media(this) { note.swap(it) } }
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
     private val taken=mutableSetOf<Int>()
@@ -83,10 +83,14 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private fun run(b:Button) {
         val a=action(b)
         vibrate(vibration(b))
-        if(sideNote() && a!=Action.Screenshot) note.show(getString(a.title),long=a.media!=0 && song()) else note.hide()
+        if(sideNote() && a!=Action.Screenshot) note.show(line(a),a.media!=0 && song()) else note.hide()
         media.stop()
         if(a.media!=0) media.press(a,preferred(b)) else perform(a)
     }
+
+    // Play / pause says which of the two it does.
+    private fun line(a:Action) = if(a!=Action.PlayPause) Line(getString(a.title))
+        else media.plays().let { Line(getString(if(it) R.string.play else R.string.pause),it) }
 
     private fun extend() { quiet=SystemClock.uptimeMillis()+pause()*1000 }
 
@@ -107,7 +111,10 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         if(key=="offApps") off=offApps()
         if(!on()) taps.flush()
         // Its page shows it as it is set.
-        if(key=="sideNote" || key=="sideNoteAt") if(sideNote()) note.move(getString(action(Button.Up).title)) else note.hide()
+        if(key!=null && key.startsWith("sideNote")) {
+            val l=Line(getString(action(Button.Up).title))
+            if(!sideNote()) note.hide() else if(key=="sideNoteLeft") note.show(l) else note.move(l)
+        }
     }
 
     // Turned, the buttons are at another edge.

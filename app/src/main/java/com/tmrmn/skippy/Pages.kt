@@ -182,16 +182,26 @@ fun NotePage() {
     val c = context()
     val on = c.sideNote()
     val at = c.sideNoteAt()
+    val left = c.sideNoteLeft()
 
     Screen(string(R.string.side_note)) {
-        item { Noted(on,at,centred) }
+        item { Noted(on,at,left,centred) }
         item { MainSwitch(string(R.string.use_side_note),on) { c.prefs.edit().putBoolean("sideNote",it).apply() } }
+        // Its side, as Kinn's light and dark.
+        item {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf(R.string.left,R.string.right).forEachIndexed { i,title ->
+                    SegmentedButton(left==(i==0),{ c.prefs.edit().putBoolean("sideNoteLeft",i==0).apply() },SegmentedButtonDefaults.itemShape(i,2),enabled=on) { Text(string(title)) }
+                }
+            }
+        }
         item { Adjust(string(R.string.position),at,sideNoteRange,stringResource(R.string.percent,at),string(R.string.top) to string(R.string.bottom),enabled=on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
         item {
             val song = c.song()
-            Section(null,{ SegmentedListItem(song,{ v:Boolean -> c.prefs.edit().putBoolean("song",v).apply(); if(v && !c.access()) c.openAccess() },it,switch,enabled=on,
-                leadingContent={ Glyph(R.drawable.ic_music_note) },supportingContent={ Text(string(R.string.song_summary)) },
-                trailingContent={ Switched(song) },colors=rowColors()) { Text(string(R.string.song)) } })
+            Section(null,{ PrefSwitch(it,R.drawable.ic_text_rotate_vertical,string(R.string.flip),"sideNoteFlip",c.sideNoteFlip(),enabled=on) },{ SwitchRow(it,R.drawable.ic_music_note,string(R.string.song),song,string(R.string.song_summary),on) { v ->
+                c.prefs.edit().putBoolean("song",v).apply()
+                if(v && !c.access()) c.openAccess()
+            } })
         }
         item { Note(string(R.string.side_note_note)) }
     }
@@ -204,12 +214,12 @@ fun TimingPage() {
 
     Screen(string(R.string.timing)) {
         item { Press(Button.Up,centred) }
-        item { Adjust(string(R.string.gap),c.gap(),100..400,stringResource(R.string.ms,c.gap()),string(R.string.quick) to string(R.string.relaxed),string(R.string.gap_summary)) { c.prefs.edit().putInt("gap",it).apply() } }
+        item { Adjust(string(R.string.gap),c.gap(),100..400,stringResource(R.string.ms,c.gap()),string(R.string.quick) to string(R.string.relaxed)) { c.prefs.edit().putInt("gap",it).apply() } }
         item { Section(null,{ PrefSwitch(it,R.drawable.ic_touch_app,string(R.string.third),"third",c.third(),string(R.string.third_summary)) }) }
         item {
             val pause = c.pause()
-            Adjust(string(R.string.pause),pause,0..5,if(pause==0) string(R.string.off) else stringResource(R.string.seconds,pause),
-                string(R.string.off) to stringResource(R.string.seconds,5),string(R.string.pause_summary),steps=4) { c.prefs.edit().putInt("pause",it).apply() }
+            Adjust(string(R.string.hold_off),pause,0..5,if(pause==0) string(R.string.off) else stringResource(R.string.seconds,pause),
+                string(R.string.off) to stringResource(R.string.seconds,5),string(R.string.hold_off_summary),steps=4) { c.prefs.edit().putInt("pause",it).apply() }
         }
         item { Note(string(R.string.timing_note)) }
     }

@@ -230,12 +230,15 @@ fun MainSwitch(title:String, on:Boolean, set:(Boolean)->Unit) =
 
 // A switch row for a boolean preference.
 @Composable
-fun PrefSwitch(shapes:ListItemShapes, icon:Int, title:String, key:String, on:Boolean, summary:String?=null) {
+fun PrefSwitch(shapes:ListItemShapes, icon:Int, title:String, key:String, on:Boolean, summary:String?=null, enabled:Boolean=true) {
     val prefs = context().prefs
-    val set = { v:Boolean -> prefs.edit().putBoolean(key,v).apply() }
-    SegmentedListItem(on,set,shapes,switch,leadingContent={ Glyph(icon) },supportingContent=Summary(summary),
-        trailingContent={ Switched(on) },colors=rowColors()) { Title(title) }
+    SwitchRow(shapes,icon,title,on,summary,enabled) { prefs.edit().putBoolean(key,it).apply() }
 }
+
+@Composable
+fun SwitchRow(shapes:ListItemShapes, icon:Int, title:String, on:Boolean, summary:String?, enabled:Boolean, set:(Boolean)->Unit) =
+    SegmentedListItem(on,set,shapes,switch,enabled=enabled,leadingContent={ Glyph(icon) },supportingContent=Summary(summary),
+        trailingContent={ Switched(on) },colors=rowColors()) { Title(title) }
 
 // Roles for whole rows and cards; their drawn Switch or RadioButton is muted, as Android only reports a row's role
 // when no child has one.
