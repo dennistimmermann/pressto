@@ -43,7 +43,7 @@
  <string name="preferred_note">Starts when nothing is playing.</string>
  <string name="none_summary">The app that played last</string>
  <string name="access">Media access</string>
- <string name="access_resume">Resumes a paused player first. Can’t read notifications.</string>
+ <string name="access_resume">Resumes a paused player first</string>
  <string name="song">Show media information</string>
  <string name="song_summary">Cover, title and progress</string>
  <string name="vibration">Vibration</string>
