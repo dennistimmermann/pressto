@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,27 +107,26 @@ private fun Ready() {
 
     Flow(null,null,{},string(R.string.skip),{ if(!arriving) leave() },{ fade },art={
         Header(null,string(R.string.ready),string(R.string.ready_text))
-        Ask(presses)
+        // Shares the room that is left evenly.
+        Spacer(Modifier.weight(1f))
+        Ask(presses,Modifier.align(Alignment.CenterHorizontally))
     }) {
-        // At the bottom, where there is room.
         Spacer(Modifier.weight(1f))
         Noted(true,c.sideNoteAt(),c.sideNoteLeft(),Modifier.align(Alignment.CenterHorizontally),party=true)
     }
 }
 
-// The request, and a bar for each of the two presses that fills with it.
+// The request, and a bar for each of the two presses that fills with it; as large and round as the picture (Art).
 @Composable
-private fun Ask(presses:Int) {
+private fun Ask(presses:Int, modifier:Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth().padding(top=12.dp),shape=RoundedCornerShape(28.dp),color=colors.surfaceBright) {
-        Column(Modifier.padding(20.dp),Arrangement.spacedBy(20.dp)) {
-            Row(horizontalArrangement=Arrangement.spacedBy(16.dp),verticalAlignment=Alignment.CenterVertically) {
-                Box(Modifier.size(56.dp).background(colors.secondaryContainer,RoundedCornerShape(18.dp)),Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_volume_up),null,Modifier.size(28.dp),colors.onSecondaryContainer)
-                }
-                Text(string(listOf(R.string.press,R.string.press_again,R.string.press_done)[presses]),Modifier.semantics { liveRegion=LiveRegionMode.Polite },
-                    style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.SemiBold)
+    Surface(modifier.width(300.dp),shape=RoundedCornerShape(40.dp),color=colors.surfaceBright) {
+        Column(Modifier.heightIn(min=260.dp).padding(28.dp),Arrangement.SpaceBetween,Alignment.CenterHorizontally) {
+            Box(Modifier.size(72.dp).background(colors.secondaryContainer,RoundedCornerShape(24.dp)),Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_volume_up),null,Modifier.size(36.dp),colors.onSecondaryContainer)
             }
+            Text(string(listOf(R.string.press,R.string.press_again,R.string.press_done)[presses]),Modifier.padding(vertical=12.dp).semantics { liveRegion=LiveRegionMode.Polite },
+                textAlign=TextAlign.Center,style=MaterialTheme.typography.headlineSmall.copy(lineBreak=LineBreak.Heading),fontWeight=FontWeight.SemiBold)
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 repeat(2) { i ->
                     val full by animateFloatAsState(if(i<presses) 1f else 0f)
