@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <!-- %1$s in any text is the name; only "explain", which Android shows without arguments, spells it out. -->
+ <string name="app_name" translatable="false">Skippy</string>
+ <string name="volume_up">Volume up</string>
+ <string name="volume_down">Volume down</string>
+ <string name="volume_action">Volume</string>
+ <string name="play_pause">Play / pause</string>
+ <string name="next_track">Next track</string>
+ <string name="previous_track">Previous track</string>
+ <string name="lock_screen">Lock screen</string>
+ <string name="screenshot">Screenshot</string>
+ <string name="notifications">Notifications</string>
+ <string name="quick_settings">Quick Settings</string>
+ <string name="power_menu">Power menu</string>
+ <string name="split_screen">Split screen</string>
+ <string name="assistant">Assistant</string>
+ <string name="previous_app">Previous app</string>
+ <string name="explain">Skippy uses Android’s accessibility service, the only way an app can notice a double tap on the volume buttons. It gets the buttons before Android does, runs the action you picked for a double tap and passes everything else on. It also sees which app is in front, so it can stay out of the way in apps you pick. It can’t see what apps show, and ignores every key but the volume buttons.</string>
+</resources>
