@@ -14,12 +14,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.launch
 
 // Onboarding, shown as Page.Welcome until it was finished once: Welcome, the Accessibility step, then Ready, or Missing without
 // Accessibility. Re-read on every tick, so the step shows as done when the user comes back from Android's settings.
@@ -56,7 +59,7 @@ fun StepPage(progress:List<Boolean>?=null, next:()->Unit={}) {
         OnNotice(string(R.string.access_on))
         Uses()
     }
-    else Flow(progress,string(if(only) R.string.agree_continue else R.string.agree_open),agree,string(R.string.not_now),later,header) {
+    else Flow(progress,string(if(only) R.string.agree_continue else R.string.agree_open),agree,string(R.string.not_now),later,art=header) {
         if(only) OnNotice(string(R.string.access_on))
         Uses()
     }
@@ -70,12 +73,33 @@ private fun Welcome(start:()->Unit) = Flow(listOf(true,false),string(R.string.ge
     Header(null,string(R.string.welcome_title),string(R.string.welcome_text))
 }
 
-// The last page: what each button's double tap does.
+// The last page: two presses of a volume button, however far apart, knock on it and set off the arrival (Arrival.kt), then Settings
+// follows, at once when the arrival is skipped. No action runs. Below, what each button's double tap does.
 @Composable
 private fun Ready() {
     val c = context()
     val nav = LocalNav.current
-    Flow(null,string(R.string.done),{ Setup.finish(c); nav.reset(Page.Settings) },art={ Header(null,string(R.string.ready),string(R.string.ready_text)) }) {
+    // Saved, so a rotation midway plays the arrival again instead of asking for more presses.
+    var presses by rememberSaveable { mutableIntStateOf(0) }
+    val arriving = presses>1
+    var fade by remember { mutableFloatStateOf(1f) }
+    val leave = { Setup.finish(c); nav.reset(Page.Settings) }
+    BackHandler(arriving) {}
+    LifecycleResumeEffect(Unit) {
+        trying={ if(presses<2) presses++ }
+        onPauseOrDispose { trying=null }
+    }
+    if(presses>0) LaunchedEffect(presses) {
+        if(arriving) launch { frames(Arrival.fade) { fade=(1-it/Arrival.fade).coerceAtLeast(0f) } }
+        Arrival.knock(c)
+        if(!arriving) return@LaunchedEffect
+
+        Setup.finish(c)
+        Arrival.play()
+        leave()
+    }
+
+    Flow(null,null,{},string(R.string.skip),{ if(!arriving) leave() },{ fade },art={ Header(null,string(R.string.ready),string(if(presses==0) R.string.ready_text else R.string.ready_again)) }) {
         Section(string(R.string.double_tap),*Trigger.entries.filter { it.taps==2 }.map { t -> @Composable { s:ListItemShapes -> Item(s,t.button.icon,string(t.button.title),string(c.action(t).title)) } }.toTypedArray())
     }
 }
@@ -94,20 +118,21 @@ private fun Missing(back:()->Unit) {
 }
 
 // Full-screen step layout: progress segments, scrolling content, buttons at the bottom. art (the picture, or the title) leads
-// the content; in landscape it takes the left half and the content with the buttons the right.
+// the content; in landscape it takes the left half and the content with the buttons the right. fade is the secondary button's alpha.
 @Composable
-private fun Flow(progress:List<Boolean>?, primary:String, onPrimary:()->Unit, secondary:String?=null, onSecondary:()->Unit={},
+private fun Flow(progress:List<Boolean>?, primary:String?, onPrimary:()->Unit, secondary:String?=null, onSecondary:()->Unit={}, fade:()->Float={ 1f },
                  art:@Composable ColumnScope.()->Unit, content:@Composable ColumnScope.()->Unit) {
     val colors = MaterialTheme.colorScheme
-    val main:@Composable (Modifier)->Unit = { m -> Button(onPrimary,m.heightIn(min=56.dp)) { Text(primary,textAlign=TextAlign.Center) } }
+    val main:@Composable (Modifier)->Unit = { m -> if(primary!=null) Button(onPrimary,m.heightIn(min=56.dp)) { Text(primary,textAlign=TextAlign.Center) } }
+    val other = Modifier.graphicsLayer { alpha=fade() }
     val buttons:@Composable ColumnScope.()->Unit = {
         main(Modifier.fillMaxWidth())
-        if(secondary!=null) TextButton(onSecondary,Modifier.fillMaxWidth().heightIn(min=48.dp)) { Text(secondary,textAlign=TextAlign.Center) }
+        if(secondary!=null) TextButton(onSecondary,other.fillMaxWidth().heightIn(min=48.dp)) { Text(secondary,textAlign=TextAlign.Center) }
     }
     // Side by side, as in Pixel's setup: the dismissive action left, the main one right.
     val row:@Composable ColumnScope.()->Unit = {
         Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
-            if(secondary!=null) TextButton(onSecondary,Modifier.weight(1f).heightIn(min=56.dp)) { Text(secondary,textAlign=TextAlign.Center) } else Spacer(Modifier.weight(1f))
+            if(secondary!=null) TextButton(onSecondary,other.weight(1f).heightIn(min=56.dp)) { Text(secondary,textAlign=TextAlign.Center) } else Spacer(Modifier.weight(1f))
             main(Modifier.weight(1f))
         }
     }

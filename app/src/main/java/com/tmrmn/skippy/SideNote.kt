@@ -159,10 +159,31 @@ class SideNote(c:Context): View(c) {
     }
     private fun fade(to:Float, end:()->Unit={}) { fading=animate(fading,alpha,to,(blend*abs(to-alpha)).toLong(),LinearInterpolator(),{ alpha=it },end) }
 
+    // How it shows once onboarding is over (Arrival): slowly, speeding up; end as it lands.
+    fun arrive(l:Line, end:()->Unit) {
+        hide()
+        show(l)
+        animator=animate(animator,0f,1f,unscaled(Arrival.arrival),AccelerateInterpolator(),{ shown=it },end)
+        removeCallbacks(leave)
+        postDelayed(leave,Arrival.reveal+context.sideNoteTime())
+    }
+
+    // The edge with the buttons turns with the phone; Android counts its rotations the same way.
+    fun side() = (display.rotation+if(context.sideNoteLeft()) 2 else 0)%4
+
+    // Where it begins and ends along its edge, from the screen's top or left.
+    fun ends() = maxOf(width,height).let { val from=start(); if(edge>1) it-from-size to it-from else from to from+size }
+
+    // Where it begins as it is drawn: from the phone's top on its right side, from its bottom on the left.
+    private fun start():Float {
+        val whole=maxOf(width,height).toFloat()
+        val at=context.sideNoteAt().let { if(context.sideNoteLeft()) 100-it else it }
+        return (whole*at/100-size/2).coerceIn(0f,maxOf(0f,whole-size))
+    }
+
     // The window takes the whole edge, so the note can grow and move without it.
     private fun open() {
-        // The edge with the buttons turns with the phone; Android counts its rotations the same way.
-        edge=(display.rotation+if(context.sideNoteLeft()) 2 else 0)%4
+        edge=side()
         val thick=(deeper*1.3f*tall).toInt()
         val upright=edge%2==0
         wm.addView(this,LP(if(upright) thick else LP.MATCH_PARENT,if(upright) LP.MATCH_PARENT else thick,LP.TYPE_ACCESSIBILITY_OVERLAY,
@@ -231,10 +252,7 @@ class SideNote(c:Context): View(c) {
             3 -> canvas.translate(width.toFloat(),height.toFloat())
         }
         canvas.rotate(turn)
-        val whole=maxOf(width,height).toFloat()
-        // Drawing starts at the phone's top on its right side, at its bottom on the left.
-        val at=context.sideNoteAt().let { if(context.sideNoteLeft()) 100-it else it }
-        canvas.translate((whole*at/100-size/2).coerceIn(0f,maxOf(0f,whole-size)),0f)
+        canvas.translate(start(),0f)
         val low=deep*shown.coerceAtLeast(0f)
         // It widens as it comes out.
         path.rewind()

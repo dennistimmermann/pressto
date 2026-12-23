@@ -1,6 +1,7 @@
 package com.tmrmn.skippy
 
 import android.accessibilityservice.AccessibilityService
+import android.animation.ValueAnimator
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -34,14 +35,20 @@ fun Context.gap() = prefs.getInt("gap",Timing.gap)
 // How long the buttons stay Android's after changing the volume, in s; by default as long as its volume panel shows.
 fun Context.pause() = prefs.getInt("pause",3)
 
-// Whether Side Note's pages are open, which keeps the note out. The service listens while it is on; same process, so no binding.
+// Whether Side Note's pages are open, which keeps the note out.
 var staged=false
-    set(new) { field=new; stage?.invoke() }
-private var stage:(()->Unit)?=null
+    set(new) { field=new; ButtonService.live?.stage() }
+
+// Set while onboarding's last page is open: it gets every press of a volume button, and nothing else happens.
+var trying:(()->Unit)?=null
 
 // Gets the volume buttons before Android does. A button it takes never reaches Android or an app: Skippy sets the volume itself
 // once Taps knows that it was nothing that runs an action.
 class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreferenceChangeListener {
+    companion object {
+        // While it is on; same process as the pages, so no binding.
+        var live:ButtonService?=null; private set
+    }
     private val handler=Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val taps=Taps(::gap,{ key,times -> used(trigger(key,times)) },::wait,::step) { key,times -> run(trigger(key,times)) }
@@ -58,7 +65,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onServiceConnected() {
         prefs.registerOnSharedPreferenceChangeListener(this)
         off=offApps()
-        stage=::stage
+        live=this
         stage()
     }
 
@@ -68,6 +75,12 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         if(e.downTime<quiet) extend()
         if(e.action==KeyEvent.ACTION_UP) return taken.remove(b.key).also { if(it) taps.up(b.key,e.eventTime) }
         if(e.repeatCount>0) return b.key in taken
+
+        trying?.let {
+            taken+=b.key
+            it()
+            return true
+        }
 
         val plain=Trigger.entries.none { it.button==b && used(it) }
         // Ringing and calls keep Android's own buttons.
@@ -89,7 +102,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     // A screenshot would show the note, and has Android's own animation.
     private fun run(t:Trigger) {
         val a=action(t)
-        vibrate(vibration(t))
+        vibration(t).effect?.let(::vibrate)
         if(sideNote() && a!=Action.Screenshot) note.show(line(t)) else note.hide()
         media.stop()
         if(a.media!=0) media.press(a,preferred(t)) else perform(t)
@@ -127,13 +140,28 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     }
 
     // Keeps the note out, as it is set, while its pages are open: with the song, or a made-up one.
-    private fun stage() {
+    fun stage() {
         val out=staged && sideNote()
         note.rest=if(out) ::sample else null
         if(out) note.show(sample()) else if(staged) note.hide()
     }
     private fun sample() = if(song()) media.now() ?: Line(getString(R.string.sample_title),getString(R.string.sample_artist),true,length=3) { 1 }
         else Line(getString(action(Trigger.Up).title))
+
+    // Side Note's edge, as the phone is held now.
+    val edge get()=note.side()
+
+    // Plays Side Note's part of the arrival and returns its edge, or null with Android's animations off.
+    fun arrive():Int? {
+        if(!ValueAnimator.areAnimatorsEnabled()) return null
+
+        note.arrive(Line(getString(R.string.hello))) {
+            Arrival.ends=note.ends()
+            handler.postDelayed({ Arrival.thock(this) },Arrival.drop)
+        }
+        Arrival.build(this)
+        return edge
+    }
 
     // Turned, the buttons are at another edge.
     override fun onConfigurationChanged(c:Configuration) {
@@ -148,7 +176,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onUnbind(i:Intent?):Boolean {
         handler.removeCallbacksAndMessages(null)
         media.stop()
-        stage=null
+        live=null
         note.hide()
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         return super.onUnbind(i)

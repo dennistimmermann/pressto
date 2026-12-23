@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.compose.LifecycleResumeEffect
 
 class Main:ComponentActivity() {
@@ -67,7 +68,7 @@ private fun App(start:List<Page>) {
 
     CompositionLocalProvider(LocalNav provides nav) {
         // Pixel Settings' slide: a deeper page comes in from the right, going back brings the previous one from the left.
-        AnimatedContent(nav.page to nav.depth,Modifier.background(MaterialTheme.colorScheme.surfaceContainer),transitionSpec={
+        AnimatedContent(nav.page to nav.depth,Modifier.background(MaterialTheme.colorScheme.surfaceContainer).graphicsLayer { with(Arrival) { makeRoom() } },transitionSpec={
             val dir = if(targetState.second>=initialState.second) 1 else -1
             slideInHorizontally { it*dir } togetherWith slideOutHorizontally { -it*dir }
         },contentKey={ it.first }) { (page,depth) -> CompositionLocalProvider(LocalDeep provides (depth>1)) { saved.SaveableStateProvider(page) {
@@ -90,5 +91,6 @@ private fun App(start:List<Page>) {
                 } }
             }
         } } }
+        Confetti()
     }
 }

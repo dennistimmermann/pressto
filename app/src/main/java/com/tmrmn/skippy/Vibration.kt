@@ -34,6 +34,5 @@ enum class Vibration(val title:Int, val effect:VibrationEffect?) {
 fun Context.vibration(t:Trigger) = Vibration.entries.getOrElse(prefs.getInt(t.vibration,0)) { Vibration.None }
 
 // As feedback of a hardware button, so it follows Android's own vibration settings.
-fun Context.vibrate(v:Vibration) = v.effect?.let {
-    getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(it,VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK))
-}
+fun Context.vibrate(e:VibrationEffect) =
+    getSystemService(VibratorManager::class.java).defaultVibrator.vibrate(e,VibrationAttributes.createForUsage(VibrationAttributes.USAGE_HARDWARE_FEEDBACK))
