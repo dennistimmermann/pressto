@@ -72,12 +72,13 @@ private fun DrawScope.phone(colors:ColorScheme, dark:Boolean) {
 @Composable
 fun Noted(on:Boolean, at:Int, left:Boolean, modifier:Modifier=Modifier) {
     val out by animateFloatAsState(if(on) 1f else 0f)
+    val (ground,ink) = context().colours(isSystemInDarkTheme()).let { (g,i) -> Color(g) to Color(i) }
     Art(modifier) { colors,dark ->
         phone(colors,dark)
         // As the note on a real screen: drawn from a bezel at the top, turned to its edge.
         translate(if(left) 106f else 194f,44+212*at/100f+if(left) 30 else -30) { rotate(if(left) -90f else 90f,Offset.Zero) {
-            drawPath(Path().apply { asAndroidPath().bulge(60f,60f,19*out,7f,9f) },Color.Black)
-            drawRoundRect(Color.White.copy(out),Offset(20f,8f),Size(20f,3f),CornerRadius(1.5f))
+            drawPath(Path().apply { asAndroidPath().bulge(60f,60f,19*out,7f,9f) },ground)
+            drawRoundRect(ink.copy(out),Offset(20f,8f),Size(20f,3f),CornerRadius(1.5f))
         } }
     }
 }

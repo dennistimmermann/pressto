@@ -75,6 +75,7 @@ private fun App(start:List<Page>) {
                 Page.UpApp,Page.DownApp -> PlayerPage(page.button!!)
                 Page.Timing -> TimingPage()
                 Page.Note -> NotePage()
+                Page.Colours -> ColoursPage()
                 Page.Apps -> AppsPage()
                 Page.Access -> PermissionPage()
                 Page.About -> AboutPage()

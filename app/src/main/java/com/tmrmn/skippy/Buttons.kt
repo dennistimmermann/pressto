@@ -83,14 +83,17 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private fun run(b:Button) {
         val a=action(b)
         vibrate(vibration(b))
-        if(sideNote() && a!=Action.Screenshot) note.show(line(a),a.media!=0 && song()) else note.hide()
+        if(sideNote() && a!=Action.Screenshot) note.show(line(b),a.media!=0 && song()) else note.hide()
         media.stop()
-        if(a.media!=0) media.press(a,preferred(b)) else perform(a)
+        if(a.media!=0) media.press(a,preferred(b)) else perform(b)
     }
 
-    // Play / pause says which of the two it does.
-    private fun line(a:Action) = if(a!=Action.PlayPause) Line(getString(a.title))
-        else media.plays().let { Line(getString(if(it) R.string.play else R.string.pause),it) }
+    // Play / pause says which of the two it does, Open app which app.
+    private fun line(b:Button) = when(val a=action(b)) {
+        Action.PlayPause -> media.plays().let { Line(getString(if(it) R.string.play else R.string.pause),it) }
+        Action.OpenApp -> Line(picked(b)?.let { packageManager.getApplicationInfo(it,0).loadLabel(packageManager).toString() } ?: getString(a.title))
+        else -> Line(getString(a.title))
+    }
 
     private fun extend() { quiet=SystemClock.uptimeMillis()+pause()*1000 }
 

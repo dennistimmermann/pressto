@@ -5,7 +5,6 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
@@ -42,7 +41,7 @@ fun Context.sideNoteFlip() = prefs.getBoolean("sideNoteFlip",false)
 // What Side Note shows: an action's name, or a song. playing: the ▶ or ⏸ before it, null for none; position in ms, read as it is drawn.
 class Line(val text:String, val playing:Boolean?=null, val cover:Bitmap?=null, val length:Long=0, val position:()->Long={ 0 })
 
-// Side Note, the action's name or the song after a double tap: it bulges out of the screen's edge beside the volume buttons, black as the bezel and with
+// Side Note, the action's name or the song after a double tap: it bulges out of the screen's edge beside the volume buttons, by default black as the bezel, with
 // corners that flow into it, stays a moment and slips back. Takes no touches. Sizes in dp, times in ms.
 class SideNote(c:Context): View(c) {
     private companion object {
@@ -71,8 +70,8 @@ class SideNote(c:Context): View(c) {
     private val display=c.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
     // Not density: bitmaps and canvases have their own, which would win in their extensions.
     private val scale=resources.displayMetrics.density
-    private val black=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=Color.BLACK }
-    private val white=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color=Color.WHITE; fontFeatureSettings="tnum"; typeface=Typeface.create("variable-title-small",Typeface.NORMAL) }
+    private val ground=Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ink=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { fontFeatureSettings="tnum"; typeface=Typeface.create("variable-title-small",Typeface.NORMAL) }
     private val path=Path()
     // The edge it is on, as Android's screen is turned: 0 right, 1 top, 2 left, 3 bottom.
     private var edge=0
@@ -117,7 +116,10 @@ class SideNote(c:Context): View(c) {
                 fade(0f) { content=next; resize() }
             }
         }
-        // Its page may have moved or turned it.
+        val (back,front)=context.colours()
+        ground.color=back
+        ink.color=front
+        // Its pages may have moved, turned or coloured it.
         invalidate()
         removeCallbacks(leave)
         postDelayed(leave,if(long) read else stay)
@@ -146,11 +148,11 @@ class SideNote(c:Context): View(c) {
         val text:String
         val length:Float
         init {
-            white.textSize=font*scale*resources.configuration.fontScale
-            text=TextUtils.ellipsize(line.text,white,longest*scale,TextUtils.TruncateAt.END).toString()
+            ink.textSize=font*scale*resources.configuration.fontScale
+            text=TextUtils.ellipsize(line.text,ink,longest*scale,TextUtils.TruncateAt.END).toString()
             // As wide as the time gets, so it stays put.
-            val time=if(line.length>0) white.measureText(clock(line.length))+(gap+track+gap)*scale else 0f
-            length=2*(flare+round+pad)*scale+(if(line.cover!=null) (picture+gap)*scale else 0f)+(if(line.playing!=null) (symbol+gap)*scale else 0f)+white.measureText(text)+time
+            val time=if(line.length>0) ink.measureText(clock(line.length))+(gap+track+gap)*scale else 0f
+            length=2*(flare+round+pad)*scale+(if(line.cover!=null) (picture+gap)*scale else 0f)+(if(line.playing!=null) (symbol+gap)*scale else 0f)+ink.measureText(text)+time
         }
     }
     private fun clock(ms:Long) = DateUtils.formatElapsedTime(ms/1000).removePrefix("0")
@@ -196,7 +198,7 @@ class SideNote(c:Context): View(c) {
         // It widens as it comes out.
         path.rewind()
         path.bulge(size,size*min(1f,.5f+.5f*shown),deep,flare*scale,round*scale)
-        canvas.drawPath(path,black)
+        canvas.drawPath(path,ground)
 
         canvas.clipPath(path)
         val middle=deep-depth*scale/2
@@ -211,7 +213,7 @@ class SideNote(c:Context): View(c) {
     private fun Canvas.draw(c:Content, upright:Float) {
         val line=c.line
         var x=0f
-        white.alpha=(255*alpha).toInt()
+        ink.alpha=(255*alpha).toInt()
         line.cover?.let {
             val half=picture*scale/2
             withTranslation(x+half,0f) { rotate(upright); cover(it,half) }
@@ -222,14 +224,14 @@ class SideNote(c:Context): View(c) {
             withTranslation(x+half,0f) { symbol(it,half) }
             x+=(symbol+gap)*scale
         }
-        val base=-(white.ascent()+white.descent())/2
-        drawText(c.text,x,base,white)
+        val base=-(ink.ascent()+ink.descent())/2
+        drawText(c.text,x,base,ink)
         if(line.length<=0) return
 
-        x+=white.measureText(c.text)+gap*scale
+        x+=ink.measureText(c.text)+gap*scale
         val at=line.position().coerceIn(0,line.length)
         progress(x,at.toFloat()/line.length)
-        drawText(clock(at),x+(track+gap)*scale,base,white)
+        drawText(clock(at),x+(track+gap)*scale,base,ink)
         postInvalidateDelayed(tick)
     }
 
@@ -237,12 +239,12 @@ class SideNote(c:Context): View(c) {
     private fun Canvas.progress(x:Float, part:Float) {
         val dot=x+track*scale*part
         val high=thin*scale/2
-        val bright=white.alpha
-        white.alpha=bright*35/100
-        drawRoundRect(x,-high,x+track*scale,high,high,high,white)
-        white.alpha=bright
-        drawRoundRect(x,-high,dot,high,high,high,white)
-        drawCircle(dot,0f,bead*scale,white)
+        val bright=ink.alpha
+        ink.alpha=bright*35/100
+        drawRoundRect(x,-high,x+track*scale,high,high,high,ink)
+        ink.alpha=bright
+        drawRoundRect(x,-high,dot,high,high,high,ink)
+        drawCircle(dot,0f,bead*scale,ink)
     }
 
     private fun Canvas.cover(b:Bitmap, half:Float) {
@@ -251,12 +253,12 @@ class SideNote(c:Context): View(c) {
         val side=min(b.width,b.height)
         val left=(b.width-side)/2
         val top=(b.height-side)/2
-        drawBitmap(b,Rect(left,top,left+side,top+side),RectF(-half,-half,half,half),white)
+        drawBitmap(b,Rect(left,top,left+side,top+side),RectF(-half,-half,half,half),ink)
     }
 
     private fun Canvas.symbol(playing:Boolean, half:Float) {
-        if(playing) drawPath(Path().apply { moveTo(-half*.7f,-half); lineTo(half,0f); lineTo(-half*.7f,half); close() },white)
-        else for(x in listOf(-half*.8f,half*.2f)) drawRect(x,-half,x+half*.6f,half,white)
+        if(playing) drawPath(Path().apply { moveTo(-half*.7f,-half); lineTo(half,0f); lineTo(-half*.7f,half); close() },ink)
+        else for(x in listOf(-half*.8f,half*.2f)) drawRect(x,-half,x+half*.6f,half,ink)
     }
 }
 

@@ -7,11 +7,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
-import android.graphics.Canvas
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -20,21 +24,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Action, Preferred app and Vibration, Timing, Side Note, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Action, Preferred app and Vibration, Timing, Side Note with its Colours, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
@@ -43,7 +53,7 @@ private class App(val name:String, val pkg:String, val icon:ImageBitmap)
 
 // An app's launcher icon, px across; an adaptive icon draws in the system's mask shape.
 private fun Context.app(info:ActivityInfo, px:Int) = App(info.loadLabel(packageManager).toString(),info.packageName,
-    Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888).also { info.loadIcon(packageManager).apply { setBounds(0,0,px,px) }.draw(Canvas(it)) }.asImageBitmap())
+    Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888).also { info.loadIcon(packageManager).apply { setBounds(0,0,px,px) }.draw(android.graphics.Canvas(it)) }.asImageBitmap())
 
 private fun Context.launcherApps(want:(String)->Boolean={ true }):List<App> {
     val px = (40*resources.displayMetrics.density).toInt()
@@ -99,7 +109,7 @@ private fun Choices(options:List<Pair<Int,Int>>, selected:Int, pick:(Int)->Unit)
             supportingContent=if(summary==0) null else { { Text(string(summary)) } },colors=rowColors()) { Text(string(title)) }
     } }.toTypedArray(),modifier=Modifier.selectableGroup())
 
-// "Volume up" and "Volume down": the button's action and vibration, and the app a media action starts when nothing plays, each with its
+// "Volume up" and "Volume down": the button's action and vibration, and the app Open app opens or a media action starts when nothing plays, each with its
 // list. Plain volume runs nothing that could vibrate.
 @Composable
 fun ButtonPage(b:Button) {
@@ -115,10 +125,10 @@ fun ButtonPage(b:Button) {
                 { Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration.title),if(b==Button.Up) Page.UpVibration else Page.DownVibration,action!=Action.Volume) },
             )
         }
-        if(action.media!=0) item {
-            val pkg = c.preferred(b)
+        if(action.media!=0 || action==Action.OpenApp) item {
+            val pkg = c.picked(b)
             val app = remember(pkg) { pkg?.let { p -> c.launcherApps { it==p }.firstOrNull() } }
-            Section(null,{ Link(it,R.drawable.ic_music_note,string(R.string.preferred),app?.name ?: string(R.string.none),if(b==Button.Up) Page.UpApp else Page.DownApp,image=app?.icon) })
+            Section(null,{ Link(it,if(action==Action.OpenApp) R.drawable.ic_grid_view else R.drawable.ic_music_note,string(if(action==Action.OpenApp) R.string.app else R.string.preferred),app?.name ?: string(R.string.none),if(b==Button.Up) Page.UpApp else Page.DownApp,image=app?.icon) })
         }
         item { Note(string(R.string.double_note)) }
     }
@@ -139,26 +149,27 @@ fun ActionPage(b:Button) {
     }
 }
 
-// A button's "Preferred app": the player its media action starts when nothing plays.
+// A button's "App", any that Open app can start, or its "Preferred app", the player its media action starts when nothing plays.
 @Composable
 fun PlayerPage(b:Button) {
     val c = context()
-    val picked = c.preferred(b)
-    val apps by produceState<List<App>?>(null) { value = withContext(Dispatchers.IO) { val players = c.players(); c.launcherApps { it in players } } }
+    val opens = c.action(b)==Action.OpenApp
+    val picked = c.picked(b)
+    val apps by produceState<List<App>?>(null) { value = withContext(Dispatchers.IO) { if(opens) c.launcherApps() else { val players = c.players(); c.launcherApps { it in players } } } }
 
-    Screen(string(R.string.preferred)) {
-        item { Note(string(R.string.preferred_note)) }
+    Screen(string(if(opens) R.string.app else R.string.preferred)) {
+        if(!opens) item { Note(string(R.string.preferred_note)) }
         val shown = apps
         if(shown==null) item { Loading() }
         else item {
-            Section(null,*(listOf<App?>(null)+shown).map { a -> @Composable { s:ListItemShapes ->
+            Section(null,*((if(opens) emptyList() else listOf<App?>(null))+shown).map { a -> @Composable { s:ListItemShapes ->
                 val on = a?.pkg==picked
-                SegmentedListItem(selected=on,onClick={ c.prefs.edit().putString(b.app,a?.pkg).apply() },shapes=s,modifier=radio,leadingContent={ RadioButton(on,null,mute) },
+                SegmentedListItem(selected=on,onClick={ c.prefs.edit().putString(if(opens) b.open else b.app,a?.pkg).apply() },shapes=s,modifier=radio,leadingContent={ RadioButton(on,null,mute) },
                     supportingContent=if(a!=null) null else { { Text(string(R.string.none_summary)) } },
                     trailingContent=a?.let { { Image(it.icon,null,Modifier.size(40.dp)) } },colors=rowColors()) { Text(a?.name ?: string(R.string.none)) }
             } }.toTypedArray(),modifier=Modifier.selectableGroup())
         }
-        if(!c.access()) item { Section(null,{ Item(it,R.drawable.ic_music_note,string(R.string.access),string(R.string.access_resume),c::openAccess) }) }
+        if(!opens && !c.access()) item { Section(null,{ Item(it,R.drawable.ic_music_note,string(R.string.access),string(R.string.access_resume),c::openAccess) }) }
     }
 }
 
@@ -198,6 +209,7 @@ fun NotePage() {
                 }
             }
         }
+        item { Section(null,{ Link(it,R.drawable.ic_palette,string(R.string.colours),string(colourings.getOrElse(c.prefs.getInt("sideNoteColours",0)) { colourings[0] }),Page.Colours,on) }) }
         item { Adjust(string(R.string.position),at,sideNoteRange,stringResource(R.string.percent,at),string(R.string.top) to string(R.string.bottom),enabled=on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
         item {
             val song = c.song()
@@ -207,6 +219,114 @@ fun NotePage() {
             } })
         }
         item { Note(string(R.string.side_note_note)) }
+    }
+}
+
+// The answers to "Colours" (pref "sideNoteColours", see colours()).
+private val colourings = listOf(R.string.standard,R.string.wallpaper_colours,R.string.custom)
+// The answers to the swatches' mode, in the order shown, as pref "sideNoteMode" values (see swatchDark()).
+private val swatchModes = listOf(R.string.light to 1,R.string.dark to 2,R.string.system to 0)
+
+// "Colours" (see colours()): white on black, the wallpaper colours' swatches in light, dark or the system's mode, or a custom
+// ground and ink; the real note shows as they change (ButtonService).
+@Composable
+fun ColoursPage() {
+    val c = context()
+    val prefs = c.prefs
+    val mode = prefs.getInt("sideNoteColours",0)
+    val swatchMode = prefs.getInt("sideNoteMode",0)
+    val swatches = c.swatches(c.swatchDark(isSystemInDarkTheme()))
+    val seed = prefs.getInt("sideNoteSeed",0).takeIf { it in swatches.indices } ?: 0
+    val values = parts.map { (key) -> hsl.map { prefs.getInt(key+it,0) } }
+
+    Screen(string(R.string.colours)) {
+        item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
+        item {
+            Choices(colourings.map { it to 0 },mode) {
+                if(it==mode) return@Choices
+                val e = prefs.edit().putInt("sideNoteColours",it)
+                // The first Custom starts from the colours shown now; after that it keeps its own, also while unused.
+                if(it==2 && !prefs.contains(parts[0].first+hsl[0])) c.colours().toList().forEachIndexed { i,colour ->
+                    val f = FloatArray(3).also { f -> ColorUtils.colorToHSL(colour,f) }
+                    listOf(f[0],f[1]*100,f[2]*100).forEachIndexed { j,v -> e.putInt(parts[i].first+hsl[j],v.roundToInt()) }
+                }
+                e.apply()
+            }
+        }
+        if(mode==1) item {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                swatchModes.forEachIndexed { i,(title,value) ->
+                    SegmentedButton(value==swatchMode,{ prefs.edit().putInt("sideNoteMode",value).apply() },
+                        SegmentedButtonDefaults.itemShape(i,swatchModes.size)) { Text(string(title)) }
+                }
+            }
+        }
+        if(mode==1) item { Swatches(swatches.map { it.shown.map(::Color) },seed) { prefs.edit().putInt("sideNoteSeed",it).apply() } }
+        if(mode==1) item { Note(string(R.string.colours_note)) }
+        if(mode==2) parts.forEachIndexed { i,(key,title) ->
+            item { Picker(string(title),values[i]) { j,v -> prefs.edit().putInt(key+hsl[j],v).apply() } }
+        }
+    }
+}
+
+// The wallpaper colours as Pixel's Wallpaper & style shows them: a circle with its primary colour on top, secondary bottom
+// left and tertiary bottom right, ringed when selected.
+@Composable
+private fun Swatches(swatches:List<List<Color>>, selected:Int, pick:(Int)->Unit) {
+    val ring = MaterialTheme.colorScheme.primary
+    Surface(shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surfaceBright) {
+        Row(Modifier.fillMaxWidth().padding(12.dp).selectableGroup(),Arrangement.SpaceEvenly) {
+            swatches.forEachIndexed { i,(primary,secondary,tertiary) ->
+                val name = stringResource(R.string.swatch,i+1)
+                Canvas(Modifier.size(64.dp).clip(CircleShape).selectable(i==selected,role=Role.RadioButton) { pick(i) }
+                    .semantics { contentDescription=name }) {
+                    val r = size.minDimension/2
+                    // Selected: a ring with a gap, and the swatch shrinks inside it.
+                    val inner = if(i==selected) r-8.dp.toPx() else r-4.dp.toPx()
+                    if(i==selected) drawCircle(ring,r-2.dp.toPx(),style=Stroke(2.dp.toPx()))
+                    val box = Rect(center,inner)
+                    drawArc(primary,180f,180f,true,box.topLeft,box.size)
+                    drawArc(secondary,90f,90f,true,box.topLeft,box.size)
+                    drawArc(tertiary,0f,90f,true,box.topLeft,box.size)
+                }
+            }
+        }
+    }
+}
+
+// Custom colour: hue, saturation and lightness in one card, under its title. Each track shows where its slider leads (a
+// rainbow, grey to the colour, black through the colour to white), so the ends need no labels.
+@Composable
+private fun Picker(title:String, values:List<Int>, change:(Int,Int)->Unit) {
+    val (h,s,l) = values.map { it.toFloat() }
+    fun hsl(h:Float,s:Float,l:Float) = Color.hsl(h.coerceIn(0f,360f),s/100,l/100)
+    val tracks = listOf(
+        (0..12).map { hsl(it*30f,100f,50f) },
+        listOf(hsl(h,0f,l),hsl(h,100f,l)),
+        listOf(hsl(h,s,0f),hsl(h,s,50f),hsl(h,s,100f)))
+    val titles = listOf(R.string.hue,R.string.saturation,R.string.lightness)
+    Surface(shape=RoundedCornerShape(28.dp),color=MaterialTheme.colorScheme.surfaceBright) {
+        Column(Modifier.padding(18.dp),Arrangement.spacedBy(4.dp)) {
+            Text(title,style=MaterialTheme.typography.titleMedium)
+            values.forEachIndexed { i,value ->
+                val title = string(titles[i])
+                val shown = stringResource(if(i==0) R.string.degrees else R.string.percent,value)
+                Row {
+                    Text(title,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
+                    Text(shown,color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
+                }
+                // Follows the finger itself, as in Adjust.
+                var drag by remember { mutableStateOf<Float?>(null) }
+                // The gradient is drawn behind a slider whose own track is clear.
+                Box(contentAlignment=Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(8.dp)).background(Brush.horizontalGradient(tracks[i])))
+                    Slider(drag ?: value.toFloat(),{ drag=it; it.roundToInt().let { v -> if(v!=value) change(i,v) } },
+                        Modifier.semantics { contentDescription=title; stateDescription=shown },
+                        valueRange=0f..if(i==0) 360f else 100f,onValueChangeFinished={ drag=null },
+                        colors=SliderDefaults.colors(activeTrackColor=Color.Transparent,inactiveTrackColor=Color.Transparent))
+                }
+            }
+        }
     }
 }
 
@@ -256,6 +376,7 @@ private val apacheLicence = R.string.apache to R.raw.apache
 private val notices = listOf(
     Triple(R.string.notice_symbols,R.string.notice_symbols_text,apacheLicence),
     Triple(R.string.notice_androidx,R.string.notice_androidx_text,apacheLicence),
+    Triple(R.string.notice_material,R.string.notice_material_text,apacheLicence),
     Triple(R.string.notice_kotlin,R.string.notice_kotlin_text,apacheLicence),
     Triple(R.string.notice_unbounded,R.string.notice_unbounded_text,R.string.ofl to R.raw.ofl),
 )

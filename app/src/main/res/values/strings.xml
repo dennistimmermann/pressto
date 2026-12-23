@@ -8,6 +8,8 @@
  <string name="notice_symbols_text" translatable="false">Copyright Google LLC\n\n%1$s’s icons are Material Symbols (Outlined), unchanged.</string>
  <string name="notice_androidx" translatable="false">AndroidX and Jetpack Compose</string>
  <string name="notice_androidx_text" translatable="false">Copyright The Android Open Source Project</string>
+ <string name="notice_material" translatable="false">Material Components for Android</string>
+ <string name="notice_material_text" translatable="false">Copyright Google LLC</string>
  <string name="notice_kotlin" translatable="false">Kotlin</string>
  <string name="notice_kotlin_text" translatable="false">Copyright JetBrains s.r.o. and Kotlin Programming Language contributors</string>
  <string name="notice_unbounded" translatable="false">Unbounded</string>
@@ -24,10 +26,9 @@
  <string name="screenshot">Screenshot</string>
  <string name="notifications">Notifications</string>
  <string name="quick_settings">Quick Settings</string>
- <string name="power_menu">Power menu</string>
- <string name="split_screen">Split screen</string>
- <string name="assistant">Assistant</string>
  <string name="previous_app">Previous app</string>
+ <string name="open_app">Open app</string>
+ <string name="app">App</string>
  <string name="volume_summary">Reacts at once</string>
  <string name="double_note">Press twice quickly. Single presses still change the volume.</string>
  <string name="action">Action</string>
@@ -47,7 +48,7 @@
  <string name="none_summary">The app that played last</string>
  <string name="access">Media access</string>
  <string name="access_resume">Resumes a paused player first. Can’t read notifications.</string>
- <string name="song">Show the song</string>
+ <string name="song">Show media information</string>
  <string name="song_summary">Cover, title and time. Can’t read notifications.</string>
  <string name="vibration">Vibration</string>
  <string name="vibration_note">Follows Android’s vibration settings.</string>
@@ -78,6 +79,21 @@
  <string name="percent" translatable="false">%1$d%%</string>
  <string name="top">Top</string>
  <string name="bottom">Bottom</string>
+ <string name="colours">Colours</string>
+ <string name="standard">Default</string>
+ <string name="wallpaper_colours">Wallpaper colours</string>
+ <string name="custom">Custom</string>
+ <string name="light">Light</string>
+ <string name="dark">Dark</string>
+ <string name="system">System</string>
+ <string name="ground">Background</string>
+ <string name="ink">Text</string>
+ <string name="swatch">Colour %1$d</string>
+ <string name="hue">Hue</string>
+ <string name="saturation">Saturation</string>
+ <string name="lightness">Lightness</string>
+ <string name="degrees" translatable="false">%1$d°</string>
+ <string name="colours_note">Wallpaper colours follow your wallpaper and update when it changes.</string>
  <string name="off_apps">Off in selected apps</string>
  <string name="none">None</string>
  <string name="apps_note">The volume buttons work as usual in these apps.</string>
