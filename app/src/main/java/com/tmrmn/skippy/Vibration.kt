@@ -5,16 +5,24 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
 
-// How the phone vibrates as a double tap runs its action, each button its own (Button.vibration). Prefs keep the index, so new
-// ones go at the end. The first four are the phone's own effects, tuned to its motor; times in ms.
+// Steps of ms to strength (0 to 255).
+private fun wave(vararg steps:Pair<Int,Int>) =
+    VibrationEffect.createWaveform(LongArray(steps.size) { steps[it].first.toLong() },IntArray(steps.size) { steps[it].second },-1)
+
+// How the phone vibrates as a double tap runs its action, each button its own (Button.vibration). They differ in rhythm and swell:
+// single buzzes of different strength feel alike. Prefs keep the index, so new ones go at the end once released.
 enum class Vibration(val title:Int, val effect:VibrationEffect?) {
     None(R.string.none,null),
-    Tick(R.string.tick,VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)),
-    Click(R.string.click,VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)),
-    Thud(R.string.thud,VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)),
-    Double(R.string.twice,VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)),
-    Triple(R.string.triple,VibrationEffect.createWaveform(longArrayOf(0,20,80,20,80,20),-1)),
-    Rise(R.string.rise,VibrationEffect.createWaveform(LongArray(6) { 40 },intArrayOf(20,45,80,125,185,255),-1)),
+    Heartbeat(R.string.heartbeat,wave(30 to 150,90 to 0,45 to 255,330 to 0,30 to 150,90 to 0,45 to 255)),
+    Gallop(R.string.gallop,wave(20 to 130,60 to 0,20 to 130,60 to 0,40 to 255,150 to 0,20 to 130,60 to 0,20 to 130,60 to 0,40 to 255)),
+    // Shave and a haircut, two bits.
+    Knock(R.string.knock,wave(25 to 255,175 to 0,25 to 160,75 to 0,25 to 160,75 to 0,25 to 255,175 to 0,25 to 200,375 to 0,25 to 255,175 to 0,25 to 255)),
+    Double(R.string.twice,wave(20 to 255,100 to 0,20 to 255)),
+    Triple(R.string.triple,wave(20 to 255,80 to 0,20 to 255,80 to 0,20 to 255)),
+    Rise(R.string.rise,wave(60 to 20,60 to 45,60 to 80,60 to 125,60 to 185,60 to 255)),
+    Fall(R.string.fall,wave(60 to 255,60 to 185,60 to 125,60 to 80,60 to 45,60 to 20)),
+    Bounce(R.string.bounce,wave(40 to 255,220 to 0,30 to 190,150 to 0,25 to 130,95 to 0,20 to 90,55 to 0,15 to 65,30 to 0,15 to 45)),
+    Purr(R.string.purr,wave(70 to 30,70 to 70,70 to 110,70 to 70,70 to 30,70 to 70,70 to 110,70 to 70,70 to 30,70 to 70,70 to 110,70 to 70,70 to 30)),
 }
 fun Context.vibration(b:Button) = Vibration.entries.getOrElse(prefs.getInt(b.vibration,0)) { Vibration.None }
 
