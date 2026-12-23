@@ -157,40 +157,45 @@ fun NotePage() {
     Screen(string(R.string.side_note)) {
         item { Noted(on,at,centred) }
         item { MainSwitch(string(R.string.use_side_note),on) { c.prefs.edit().putBoolean("sideNote",it).apply() } }
-        item { Adjust(string(R.string.position),at,sideNoteRange,R.string.percent,string(R.string.top) to string(R.string.bottom),on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
+        item { Adjust(string(R.string.position),at,sideNoteRange,stringResource(R.string.percent,at),string(R.string.top) to string(R.string.bottom),enabled=on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
         item { Note(string(R.string.side_note_note)) }
     }
 }
 
-// "Timing": how quickly to tap, and whether to wait for a third press.
+// "Timing": how quickly to tap, whether to wait for a third press, and the pause after changing the volume.
 @Composable
 fun TimingPage() {
     val c = context()
 
     Screen(string(R.string.timing)) {
         item { Press(Button.Up,centred) }
-        item { Adjust(string(R.string.gap),c.gap(),100..400,R.string.ms,string(R.string.quick) to string(R.string.relaxed)) { c.prefs.edit().putInt("gap",it).apply() } }
+        item { Adjust(string(R.string.gap),c.gap(),100..400,stringResource(R.string.ms,c.gap()),string(R.string.quick) to string(R.string.relaxed),string(R.string.gap_summary)) { c.prefs.edit().putInt("gap",it).apply() } }
         item { Section(null,{ PrefSwitch(it,R.drawable.ic_touch_app,string(R.string.third),"third",c.third(),string(R.string.third_summary)) }) }
+        item {
+            val pause = c.pause()
+            Adjust(string(R.string.pause),pause,0..5,if(pause==0) string(R.string.off) else stringResource(R.string.seconds,pause),
+                string(R.string.off) to stringResource(R.string.seconds,5),string(R.string.pause_summary),steps=4) { c.prefs.edit().putInt("pause",it).apply() }
+        }
         item { Note(string(R.string.timing_note)) }
     }
 }
 
-// A number's card, as Kinn's: title and value, the slider, and its ends' names below. shown formats the value.
+// A number's card, as Kinn's: title and value, the slider, and its ends' names below; steps as Slider's (stops between the ends).
 @Composable
-private fun Adjust(title:String, value:Int, range:IntRange, shown:Int, ends:Pair<String,String>, enabled:Boolean=true, change:(Int)->Unit) {
+private fun Adjust(title:String, value:Int, range:IntRange, shown:String, ends:Pair<String,String>, summary:String?=null, enabled:Boolean=true, steps:Int=0, change:(Int)->Unit) {
     val colors = MaterialTheme.colorScheme
-    val text = stringResource(shown,value)
     // The thumb follows the finger itself; saved values snap to whole ones.
     var drag by remember { mutableStateOf<Float?>(null) }
     Surface(shape=RoundedCornerShape(28.dp),color=colors.surfaceBright) {
         Column(Modifier.padding(18.dp).alpha(if(enabled) 1f else .38f),Arrangement.spacedBy(12.dp)) {
             Row {
                 Text(title,Modifier.weight(1f),style=MaterialTheme.typography.bodyLarge)
-                Text(text,color=colors.primary,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyLarge)
+                Text(shown,color=colors.primary,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyLarge)
             }
+            if(summary!=null) Text(summary,color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
             Slider(drag ?: value.toFloat(),{ drag=it; it.roundToInt().let { v -> if(v!=value) change(v) } },
-                Modifier.semantics { contentDescription=title; stateDescription=text },enabled,
-                valueRange=range.first.toFloat()..range.last.toFloat(),onValueChangeFinished={ drag=null })
+                Modifier.semantics { contentDescription=title; stateDescription=shown },enabled,
+                valueRange=range.first.toFloat()..range.last.toFloat(),steps=steps,onValueChangeFinished={ drag=null })
             Row {
                 Text(ends.first,Modifier.weight(1f),colors.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
                 Text(ends.second,color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)

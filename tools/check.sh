@@ -3,7 +3,7 @@
 # volume did, in about 90 s: both must match, and a double tap leaves it alone. Needs a debug build with consent given. Puts the
 # accessibility services back at the end, but not the volume.
 # Keep media playing on it: in silence the first presses only open Android's volume panel, with and without Skippy. Each line waits
-# until the panel is gone, as Skippy leaves the buttons alone while it shows.
+# for the end of Skippy's pause after a volume change.
 cd "$(dirname "$0")"
 serial=$1
 phone() { adb -s "$serial" "$@"; }

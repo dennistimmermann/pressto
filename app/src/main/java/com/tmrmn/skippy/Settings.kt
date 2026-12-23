@@ -26,10 +26,11 @@ fun Settings() {
         item {
             Section(string(R.string.double_tap),*Button.entries.map { b -> @Composable { s:ListItemShapes ->
                 Link(s,b.icon,string(b.title),string(c.action(b).title),Page.entries.first { it.button==b })
-            } }.toTypedArray(),{ Link(it,R.drawable.ic_timer,string(R.string.timing),stringResource(R.string.ms,c.gap()),Page.Timing) })
+            } }.toTypedArray())
         }
         item {
             Section(string(R.string.behaviour),
+                { Link(it,R.drawable.ic_timer,string(R.string.timing),string(R.string.timing_summary),Page.Timing) },
                 { Link(it,R.drawable.ic_label,string(R.string.side_note),onOff(c.sideNote()),Page.Note) },
                 { Link(it,R.drawable.ic_grid_view,string(R.string.off_apps),if(apps==0) string(R.string.none) else pluralStringResource(R.plurals.apps,apps,apps),Page.Apps) },
             )

@@ -32,8 +32,8 @@ fun Context.offApps():Set<String> = prefs.getStringSet("offApps",null)
 fun Context.gap() = prefs.getInt("gap",Timing.gap)
 fun Context.third() = prefs.getBoolean("third",true)
 
-// Android's volume panel closes this long after the last press.
-private const val shown=3000L
+// How long the buttons stay Android's after changing the volume, in s; by default as long as its volume panel shows.
+fun Context.pause() = prefs.getInt("pause",3)
 
 // Gets the volume buttons before Android does. A button it takes never reaches Android or an app: Skippy sets the volume itself
 // once Taps knows that it was no double tap.
@@ -47,8 +47,8 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val taken=mutableSetOf<Int>()
     private var app:String?=null
     private var off=emptySet<String>()
-    // Until when Android's volume panel shows. Android only tells that it opens; from then on every press keeps it open.
-    private var panel=0L
+    // Until when the buttons are Android's, as Skippy just changed the volume (pause); every press in that time extends it.
+    private var quiet=0L
 
     override fun onServiceConnected() {
         prefs.registerOnSharedPreferenceChangeListener(this)
@@ -57,13 +57,13 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
 
     override fun onKeyEvent(e:KeyEvent):Boolean {
         val b=Button.entries.firstOrNull { it.key==e.keyCode } ?: return false
-        // Pressed while it showed, so it still does, however long the button was held.
-        extend(e.downTime)
+        // By when it was pressed, however long the button was held.
+        if(e.downTime<quiet) extend()
         if(e.action==KeyEvent.ACTION_UP) return taken.remove(b.key).also { if(it) taps.up(b.key,e.eventTime) }
         if(e.repeatCount>0) return b.key in taken
 
-        // Ringing, calls and the volume panel keep Android's own buttons.
-        if(!on() || !Setup.consented(this) || action(b)==Action.Volume || app in off || open() || audio.mode!=AudioManager.MODE_NORMAL) {
+        // Ringing and calls keep Android's own buttons.
+        if(!on() || !Setup.consented(this) || action(b)==Action.Volume || app in off || SystemClock.uptimeMillis()<quiet || audio.mode!=AudioManager.MODE_NORMAL) {
             taps.flush()
             return false
         }
@@ -85,20 +85,17 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         perform(a)
     }
 
-    private fun open() = SystemClock.uptimeMillis()<panel
-    private fun extend(pressed:Long) { if(pressed<panel) panel=SystemClock.uptimeMillis()+shown }
+    private fun extend() { quiet=SystemClock.uptimeMillis()+pause()*1000 }
 
     // As the button would have: Android picks the stream, or the device that plays, and shows its volume panel.
     private fun step(key:Int, times:Int) = repeat(times) {
-        extend(SystemClock.uptimeMillis())
+        extend()
         audio.adjustVolume(if(key==Button.Up.key) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
             AudioManager.FLAG_SHOW_UI or AudioManager.FLAG_PLAY_SOUND or AudioManager.FLAG_VIBRATE)
     }
 
     // The app in front: windows that aren't an activity (the keyboard, the volume panel, dialogs) don't count.
     override fun onAccessibilityEvent(e:AccessibilityEvent) {
-        // VolumeDialog on Android 17, VolumeDialogImpl's before.
-        if(e.packageName=="com.android.systemui" && e.className?.contains("VolumeDialog")==true) panel=SystemClock.uptimeMillis()+shown
         val name=ComponentName(e.packageName?.toString() ?: return,e.className?.toString() ?: return)
         if(runCatching { packageManager.getActivityInfo(name,0) }.isSuccess) app=name.packageName
     }
