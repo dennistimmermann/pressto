@@ -34,7 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage), Side Note, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Vibration, Side Note, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
@@ -101,15 +101,37 @@ private fun Choices(options:List<Pair<Int,Int>>, selected:Int, pick:(Int)->Unit)
 fun ButtonPage(b:Button) {
     val c = context()
     val picked = c.action(b)
+    val vibration = c.vibration(b).title
 
     Screen(string(b.title)) {
         item { Press(b,centred) }
+        // Plain volume runs nothing that could vibrate.
+        if(picked!=Action.Volume) item {
+            Section(null,{ Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration),if(b==Button.Up) Page.UpVibration else Page.DownVibration) })
+        }
         item {
             Choices(Action.entries.map { it.title to if(it==Action.Volume) R.string.volume_summary else 0 },picked.ordinal) {
                 c.prefs.edit().putInt(b.pref,it).apply()
             }
         }
         item { Note(string(R.string.double_note)) }
+    }
+}
+
+// A button's "Vibration": each plays as it is picked.
+@Composable
+fun VibrationPage(b:Button) {
+    val c = context()
+    val picked = c.vibration(b)
+
+    Screen(string(R.string.vibration)) {
+        item {
+            Choices(Vibration.entries.map { it.title to 0 },picked.ordinal) {
+                c.prefs.edit().putInt(b.vibration,it).apply()
+                c.vibrate(Vibration.entries[it])
+            }
+        }
+        item { Note(string(R.string.vibration_note,string(b.title))) }
     }
 }
 

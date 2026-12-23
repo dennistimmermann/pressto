@@ -30,7 +30,7 @@ fun Context.offApps():Set<String> = prefs.getStringSet("offApps",null)
 class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreferenceChangeListener {
     private val handler=Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(AudioManager::class.java) }
-    private val taps=Taps(::wait,::step) { key -> run(action(Button.entries.first { it.key==key })) }
+    private val taps=Taps(::wait,::step) { key -> run(Button.entries.first { it.key==key }) }
     private val note by lazy { SideNote(this) }
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
@@ -64,7 +64,9 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     }
 
     // A screenshot would show the note, and has Android's own animation.
-    private fun run(a:Action) {
+    private fun run(b:Button) {
+        val a=action(b)
+        vibrate(vibration(b))
         if(sideNote() && a!=Action.Screenshot) note.show(getString(a.title)) else note.hide()
         perform(a)
     }

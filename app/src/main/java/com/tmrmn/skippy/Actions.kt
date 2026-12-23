@@ -26,10 +26,10 @@ enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
     PreviousApp(R.string.previous_app),
 }
 
-// The volume buttons; pref keeps the Action's index.
-enum class Button(val pref:String, val key:Int, val title:Int, val default:Action) {
-    Up("up",KeyEvent.KEYCODE_VOLUME_UP,R.string.volume_up,Action.Next),
-    Down("down",KeyEvent.KEYCODE_VOLUME_DOWN,R.string.volume_down,Action.PreviousTrack),
+// The volume buttons; pref keeps the Action's index, vibration the Vibration's.
+enum class Button(val pref:String, val vibration:String, val key:Int, val title:Int, val default:Action) {
+    Up("up","upVibration",KeyEvent.KEYCODE_VOLUME_UP,R.string.volume_up,Action.Next),
+    Down("down","downVibration",KeyEvent.KEYCODE_VOLUME_DOWN,R.string.volume_down,Action.PreviousTrack),
 }
 fun Context.action(b:Button) = Action.entries.getOrNull(prefs.getInt(b.pref,b.default.ordinal)) ?: b.default
 
