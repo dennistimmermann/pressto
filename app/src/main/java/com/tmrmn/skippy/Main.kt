@@ -60,7 +60,7 @@ private fun App(start:List<Page>) {
     // Keeps each page's scroll position while it is covered by another page.
     val saved = rememberSaveableStateHolder()
     BackHandler(nav.canBack) { nav.back() }
-    if(nav.page in listOf(Page.Note,Page.Place,Page.Look,Page.Colours,Page.Time)) LifecycleResumeEffect(Unit) {
+    if(nav.page in listOf(Page.Note,Page.Place,Page.Colours)) LifecycleResumeEffect(Unit) {
         staged=true
         onPauseOrDispose { staged=false }
     }
@@ -77,9 +77,7 @@ private fun App(start:List<Page>) {
                 Page.Timing -> TimingPage()
                 Page.Note -> NotePage()
                 Page.Place -> PlacePage()
-                Page.Look -> LookPage()
                 Page.Colours -> ColoursPage()
-                Page.Time -> TimePage()
                 Page.Apps -> AppsPage()
                 Page.Access -> PermissionPage()
                 Page.About -> AboutPage()

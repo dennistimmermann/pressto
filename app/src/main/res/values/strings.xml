@@ -78,21 +78,19 @@
  <string name="side_note">Side Note</string>
  <string name="use_side_note">Use Side Note</string>
  <string name="side_note_note">Pops out of the screen’s edge when an action runs.</string>
- <string name="position">Position</string>
+ <string name="position">Position and shape</string>
  <string name="left">Left</string>
  <string name="right">Right</string>
  <string name="flip">Flip the text</string>
  <string name="percent" translatable="false">%1$d%%</string>
  <string name="corners">Corner radius</string>
- <string name="stay">Time on screen</string>
+ <string name="stay">Timeout</string>
  <string name="sample_title">Song title</string>
  <string name="sample_artist">Artist</string>
  <string name="top">Top</string>
  <string name="bottom">Bottom</string>
  <string name="colours">Colours</string>
- <string name="look">Look</string>
- <string name="look_summary">%1$s colours, %2$d dp corners</string>
- <string name="place">%1$s, %2$d%%</string>
+ <string name="place">%1$s, %2$d%%, %3$d dp corners</string>
  <string name="height">Height</string>
  <string name="dp">%1$d dp</string>
  <string name="tenths">%1$.1f s</string>

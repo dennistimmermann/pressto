@@ -3,6 +3,8 @@
 package com.tmrmn.skippy
 
 import android.content.Context
+import android.content.res.Configuration
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -21,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -54,7 +57,7 @@ fun context():Context {
 
 // Every screen. The note's have it out (Main), a trigger's four carry it and their Part; Agree is the standalone disclosure (StepPage).
 enum class Page(val trigger:Trigger?=null, val part:Part?=null) {
-    Welcome, Settings, Timing, Note, Place, Look, Colours, Time, Apps, Access, About, Agree,
+    Welcome, Settings, Timing, Note, Place, Colours, Apps, Access, About, Agree,
     Up(Trigger.Up,Part.All), UpAction(Trigger.Up,Part.Action), UpVibration(Trigger.Up,Part.Vibration), UpApp(Trigger.Up,Part.App),
     Down(Trigger.Down,Part.All), DownAction(Trigger.Down,Part.Action), DownVibration(Trigger.Down,Part.Vibration), DownApp(Trigger.Down,Part.App),
     UpTriple(Trigger.UpTriple,Part.All), UpTripleAction(Trigger.UpTriple,Part.Action), UpTripleVibration(Trigger.UpTriple,Part.Vibration), UpTripleApp(Trigger.UpTriple,Part.App),
@@ -121,9 +124,10 @@ fun Switched(on:Boolean, modifier:Modifier=mute, set:((Boolean)->Unit)?=null) = 
 private val collapsed = 56.dp
 
 // A page with a collapsing large title and a back arrow when there is a page to go back to. With lockup the expanded
-// title is the logo and wordmark (S2); collapsed, a smaller one whose logo sits where sub-pages have the back button.
+// title is the logo and wordmark (S2); collapsed, a smaller one whose logo sits where sub-pages have the back button. aside leaves
+// a strip free for Side Note, which stays out on its own pages; not while the phone lies, as it is at another edge then.
 @Composable
-fun Screen(title:String, gap:Dp=12.dp, lockup:Boolean=false, content:LazyListScope.()->Unit) {
+fun Screen(title:String, gap:Dp=12.dp, lockup:Boolean=false, aside:Boolean=false, content:LazyListScope.()->Unit) {
     val nav = LocalNav.current
     val list = rememberLazyListState()
     // Like Android's Settings, a sub-page opens with its title collapsed; pulling down expands it.
@@ -135,6 +139,11 @@ fun Screen(title:String, gap:Dp=12.dp, lockup:Boolean=false, content:LazyListSco
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState(limit,if(deep) limit else 0f))
     val dir = LocalLayoutDirection.current
     val page = MaterialTheme.colorScheme.surfaceContainer
+    val c = context()
+    val config = LocalConfiguration.current
+    val strip = if(aside && c.sideNote() && config.orientation==Configuration.ORIENTATION_PORTRAIT) (SideNote.deeper*maxOf(1f,config.fontScale)-6).dp else 0.dp
+    val start by animateDpAsState(if(c.sideNoteLeft()) strip else 0.dp)
+    val end by animateDpAsState(if(c.sideNoteLeft()) 0.dp else strip)
     Scaffold(
         Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = page,
@@ -169,8 +178,8 @@ fun Screen(title:String, gap:Dp=12.dp, lockup:Boolean=false, content:LazyListSco
             list,
             // Side insets too: in landscape Android's bar sits at the side.
             // The bar aligns the lockup by its text baseline, so the gap below the logo comes from the list.
-            contentPadding = PaddingValues(padding.calculateStartPadding(dir)+16.dp,padding.calculateTopPadding()+if(lockup) 40.dp else 0.dp,
-                padding.calculateEndPadding(dir)+16.dp,padding.calculateBottomPadding()+40.dp),
+            contentPadding = PaddingValues(padding.calculateStartPadding(dir)+16.dp+start,padding.calculateTopPadding()+if(lockup) 40.dp else 0.dp,
+                padding.calculateEndPadding(dir)+16.dp+end,padding.calculateBottomPadding()+40.dp),
             verticalArrangement = Arrangement.spacedBy(gap),
             content = content,
         )

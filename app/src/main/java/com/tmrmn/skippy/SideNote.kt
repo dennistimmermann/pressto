@@ -55,7 +55,7 @@ class Line(val title:String, val artist:String?=null, val playing:Boolean?=null,
 // Side Note, the action's name or the song after a double tap: it bulges out of the screen's edge beside the volume buttons, by default black as the bezel, with
 // corners that flow into it, stays a moment and slips back. Takes no touches. Sizes in dp, times in ms.
 class SideNote(c:Context): View(c) {
-    private companion object {
+    companion object {
         const val depth=36f     // how far it comes out
         const val deeper=46f    // as depth, for a song
         const val pad=10f       // between the curve at its ends and what it shows
