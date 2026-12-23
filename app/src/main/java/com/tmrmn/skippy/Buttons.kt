@@ -42,7 +42,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val taps=Taps(::gap,::third,::wait,::step) { key -> run(Button.entries.first { it.key==key }) }
     private val note by lazy { SideNote(this) }
-    private val media by lazy { Media(this) { note.swap(it) } }
+    private val media by lazy { Media(this) { note.show(it,true) } }
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
     private val taken=mutableSetOf<Int>()
@@ -113,7 +113,8 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         // Its page shows it as it is set.
         if(key!=null && key.startsWith("sideNote")) {
             val l=Line(getString(action(Button.Up).title))
-            if(!sideNote()) note.hide() else if(key=="sideNoteLeft") note.show(l) else note.move(l)
+            if(!sideNote() || key=="sideNoteLeft") note.hide()
+            if(sideNote()) note.show(l)
         }
     }
 

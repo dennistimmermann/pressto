@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.view.KeyEvent
@@ -38,7 +39,10 @@ fun Context.preferred(b:Button) = prefs.getString(b.app,null)?.takeIf { receiver
 
 // What a player app gets media keys with while it is closed.
 private val button = Intent(Intent.ACTION_MEDIA_BUTTON)
-fun Context.players() = packageManager.queryBroadcastReceivers(button,0).map { it.activityInfo.packageName }.toSet()
+// The apps to pick from. Many more take media keys, so only music apps and those that play what a search asks for: every app that
+// plays by voice, such as podcasts and videos, declares that.
+fun Context.players() = listOf(Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH),Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC))
+    .flatMap { packageManager.queryIntentActivities(it,0) }.map { it.activityInfo.packageName }.filter { receiver(it)!=null }.toSet()
 private fun Context.receiver(pkg:String) = packageManager.queryBroadcastReceivers(Intent(button).setPackage(pkg),0).firstOrNull()?.activityInfo?.let { ComponentName(pkg,it.name) }
 
 class Media(private val c:Context, private val note:(Line)->Unit) {

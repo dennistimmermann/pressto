@@ -23,9 +23,11 @@ import android.view.WindowManager
 import android.view.WindowManager.LayoutParams as LP
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.withTranslation
+import kotlin.math.abs
 import kotlin.math.min
 
 // Side Note's switch and its height: the middle's distance from the top of the upright screen, in % (its page has both).
@@ -48,18 +50,22 @@ class SideNote(c:Context): View(c) {
         const val flare=14f     // the corners flowing into the bezel
         const val round=20f     // its own corners
         const val pad=8f        // beside the text, between the corners
-        const val size=15f      // the text, in sp
+        const val font=15f      // the text, in sp
         const val out=350L
         const val stay=1100L    // from the start of coming out to going back
         const val back=200L
         const val read=2500L    // as stay, for a song and until it comes
-        const val turn=250L     // from the action's name to the song
+        const val blend=100L    // fading its text out or in
+        const val grow=150L     // to another length, between the two
         const val tick=250L     // between looks at the time
         const val longest=260f  // the text, cut off beyond
         const val picture=26f   // the cover
         const val corner=5f     // its corners
         const val symbol=12f    // play or pause
-        const val gap=8f        // between these, the text and the time
+        const val gap=8f        // between these, the text, the progress and the time
+        const val track=48f     // the progress
+        const val thin=2.5f
+        const val bead=4f       // its dot
     }
     private val wm=c.getSystemService(WindowManager::class.java)
     private val display=c.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
@@ -68,30 +74,62 @@ class SideNote(c:Context): View(c) {
     private val black=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=Color.BLACK }
     private val white=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color=Color.WHITE; fontFeatureSettings="tnum"; typeface=Typeface.create("variable-title-small",Typeface.NORMAL) }
     private val path=Path()
-    private var line=Line("")
-    private var text=""
     // The edge it is on, as Android's screen is turned: 0 right, 1 top, 2 left, 3 bottom.
     private var edge=0
-    // Its length along the edge, and what it had before a swap.
-    private var length=0f
-    private var old=0f
+    // What it shows, and what it turns into once that has faded out; the same while nothing changes.
+    private var content=Content(Line(""))
+    private var next=content
+    private var alpha=1f
+    // Its length along the edge.
+    private var size=0f
     // 0 in the bezel, 1 fully out; a little more as it overshoots.
     private var shown=0f
-    // From 0 to 1 while the song takes the action's place.
-    private var swapped=1f
-    private var fades=false
     private var animator:ValueAnimator?=null
-    private var swapping:ValueAnimator?=null
+    private var fading:ValueAnimator?=null
+    private var sizing:ValueAnimator?=null
     private var leaving=false
-    private val leave=Runnable { leaving=true; animator=animate(shown,0f,back,AccelerateInterpolator(),{ shown=it }) { hide() } }
+    private val leave=Runnable { leaving=true; animator=animate(animator,shown,0f,back,AccelerateInterpolator(),{ shown=it }) { hide() } }
+
+    // Pops out with it, or turns into it if already out: the old text fades out, the note grows or shrinks, the new one fades in.
+    fun show(l:Line, long:Boolean=false) {
+        val new=Content(l)
+        if(parent==null) open()
+        else if(leaving) {
+            leaving=false
+            animator=animate(animator,shown,1f,out,OvershootInterpolator(),{ shown=it })
+        }
+        when {
+            // Nothing to see yet.
+            shown==0f -> { content=new; next=new; size=new.length }
+            // Only its pictures or time changed; it may have begun to fade out for another.
+            new.text==content.text -> {
+                if(next!==content) fade(1f)
+                content=new
+                next=new
+                resize()
+            }
+            // Already fading out for it.
+            new.text==next.text -> next=new
+            else -> {
+                next=new
+                // Its end would fade the old text back in.
+                drop(sizing)
+                fade(0f) { content=next; resize() }
+            }
+        }
+        // Its page may have moved or turned it.
+        invalidate()
+        removeCallbacks(leave)
+        postDelayed(leave,if(long) read else stay)
+    }
+
+    private fun resize() { sizing=animate(sizing,size,content.length,grow,DecelerateInterpolator(),{ size=it }) { fade(1f) } }
+    private fun fade(to:Float, end:()->Unit={}) { fading=animate(fading,alpha,to,(blend*abs(to-alpha)).toLong(),LinearInterpolator(),{ alpha=it },end) }
 
     // The window takes the whole edge, so the note can grow and move without it.
-    fun show(l:Line, long:Boolean=false) {
-        hide()
+    private fun open() {
         // The edge with the buttons turns with the phone; Android counts its rotations the same way.
         edge=(display.rotation+if(context.sideNoteLeft()) 2 else 0)%4
-        set(l)
-        old=length
         val thick=(depth*1.3f*scale).toInt()
         val upright=edge%2==0
         wm.addView(this,LP(if(upright) thick else LP.MATCH_PARENT,if(upright) LP.MATCH_PARENT else thick,LP.TYPE_ACCESSIBILITY_OVERLAY,
@@ -100,63 +138,45 @@ class SideNote(c:Context): View(c) {
             setFitInsetsTypes(0)
             layoutInDisplayCutoutMode=LP.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         })
-        animator=animate(0f,1f,out,OvershootInterpolator(),{ shown=it })
-        linger(if(long) read else stay)
+        animator=animate(null,0f,1f,out,OvershootInterpolator(),{ shown=it })
     }
 
-    // Shows a song in the action's place, or pops out with it if the note is gone.
-    fun swap(l:Line) {
-        if(parent==null || leaving) return show(l,true)
-        val before=text
-        old=long()
-        set(l)
-        // Only its cover came later: the text stays.
-        fades=text!=before
-        swapping?.cancel()
-        swapping=animate(0f,1f,turn,DecelerateInterpolator(),{ swapped=it })
-        linger(read)
+    // A line as it is drawn: its text cut to fit, and the note's length for it.
+    private inner class Content(val line:Line) {
+        val text:String
+        val length:Float
+        init {
+            white.textSize=font*scale*resources.configuration.fontScale
+            text=TextUtils.ellipsize(line.text,white,longest*scale,TextUtils.TruncateAt.END).toString()
+            // As wide as the time gets, so it stays put.
+            val time=if(line.length>0) white.measureText(clock(line.length))+(gap+track+gap)*scale else 0f
+            length=2*(flare+round+pad)*scale+(if(line.cover!=null) (picture+gap)*scale else 0f)+(if(line.playing!=null) (symbol+gap)*scale else 0f)+white.measureText(text)+time
+        }
     }
-
-    // While its page sets it: moves or turns it and keeps it, instead of popping it out anew.
-    fun move(l:Line) {
-        if(parent==null || leaving) return show(l)
-        invalidate()
-        linger(stay)
-    }
-
-    private fun linger(ms:Long) {
-        removeCallbacks(leave)
-        postDelayed(leave,ms)
-    }
-
-    private fun long() = old+(length-old)*swapped
-
-    private fun set(l:Line) {
-        line=l
-        white.textSize=size*scale*resources.configuration.fontScale
-        text=TextUtils.ellipsize(l.text,white,longest*scale,TextUtils.TruncateAt.END).toString()
-        // As wide as the time gets, so it stays put.
-        val time=if(l.length>0) white.measureText(time(l.length))+gap*scale else 0f
-        length=2*(flare+round+pad)*scale+(if(l.cover!=null) (picture+gap)*scale else 0f)+(if(l.playing!=null) (symbol+gap)*scale else 0f)+white.measureText(text)+time
-    }
-    private fun time(at:Long) = "${clock(at)} / ${clock(line.length)}"
     private fun clock(ms:Long) = DateUtils.formatElapsedTime(ms/1000).removePrefix("0")
 
     fun hide() {
         leaving=false
         removeCallbacks(leave)
-        listOf(animator,swapping).forEach { it?.run { removeAllListeners(); cancel() } }
+        listOf(animator,fading,sizing).forEach(::drop)
         shown=0f
-        swapped=1f
+        alpha=1f
         if(parent!=null) wm.removeViewImmediate(this)
     }
 
-    private fun animate(from:Float, to:Float, ms:Long, curve:TimeInterpolator, step:(Float)->Unit, end:()->Unit={}) = ValueAnimator.ofFloat(from,to).apply {
-        duration=ms
-        interpolator=curve
-        addUpdateListener { step(it.animatedValue as Float); invalidate() }
-        doOnEnd { end() }
-        start()
+    // Stops it without its end.
+    private fun drop(a:ValueAnimator?) { a?.run { removeAllListeners(); cancel() } }
+
+    // Takes the place of old.
+    private fun animate(old:ValueAnimator?, from:Float, to:Float, ms:Long, curve:TimeInterpolator, step:(Float)->Unit, end:()->Unit={}):ValueAnimator {
+        drop(old)
+        return ValueAnimator.ofFloat(from,to).apply {
+            duration=ms
+            interpolator=curve
+            addUpdateListener { step(it.animatedValue as Float); invalidate() }
+            doOnEnd { end() }
+            start()
+        }
     }
 
     // Drawn as if the bezel were at the top, then turned to its edge.
@@ -169,44 +189,60 @@ class SideNote(c:Context): View(c) {
         }
         canvas.rotate(turn)
         val whole=maxOf(width,height).toFloat()
-        val long=long()
         // Drawing starts at the phone's top on its right side, at its bottom on the left.
         val at=context.sideNoteAt().let { if(context.sideNoteLeft()) 100-it else it }
-        canvas.translate((whole*at/100-long/2).coerceIn(0f,maxOf(0f,whole-long)),0f)
+        canvas.translate((whole*at/100-size/2).coerceIn(0f,maxOf(0f,whole-size)),0f)
         val deep=depth*scale*shown.coerceAtLeast(0f)
         // It widens as it comes out.
         path.rewind()
-        path.bulge(long,long*min(1f,.5f+.5f*shown),deep,flare*scale,round*scale)
+        path.bulge(size,size*min(1f,.5f+.5f*shown),deep,flare*scale,round*scale)
         canvas.drawPath(path,black)
 
         canvas.clipPath(path)
         val middle=deep-depth*scale/2
         // Lying, the text is always upright; along a side it can be flipped.
         val over=edge==3 || edge%2==0 && context.sideNoteFlip()
-        if(over) canvas.rotate(180f,long/2,middle)
-        canvas.translate((long-length)/2+(flare+round+pad)*scale,middle)
-        canvas.content(-turn-if(over) 180f else 0f)
+        if(over) canvas.rotate(180f,size/2,middle)
+        canvas.translate((size-content.length)/2+(flare+round+pad)*scale,middle)
+        canvas.draw(content,-turn-if(over) 180f else 0f)
     }
 
-    // One after the other from 0, centred on the line; upright: the turn that makes the pictures upright as the phone is held.
-    private fun Canvas.content(upright:Float) {
+    // One after the other from 0, centred on the line; upright: the turn that makes the cover upright as the phone is held.
+    private fun Canvas.draw(c:Content, upright:Float) {
+        val line=c.line
         var x=0f
-        fun picture(size:Float, draw:Canvas.(Float)->Unit) {
-            val half=size*scale/2
-            withTranslation(x+half,0f) { rotate(upright); draw(half) }
-            x+=(size+gap)*scale
+        white.alpha=(255*alpha).toInt()
+        line.cover?.let {
+            val half=picture*scale/2
+            withTranslation(x+half,0f) { rotate(upright); cover(it,half) }
+            x+=(picture+gap)*scale
+        }
+        line.playing?.let {
+            val half=symbol*scale/2
+            withTranslation(x+half,0f) { symbol(it,half) }
+            x+=(symbol+gap)*scale
         }
         val base=-(white.ascent()+white.descent())/2
-        white.alpha=if(fades) (255*swapped).toInt() else 255
-        line.cover?.let { picture(picture) { half -> cover(it,half) } }
-        line.playing?.let { picture(symbol) { half -> symbol(it,half) } }
-        drawText(text,x,base,white)
+        drawText(c.text,x,base,white)
         if(line.length<=0) return
 
-        x+=white.measureText(text)+gap*scale
-        white.alpha=white.alpha*6/10
-        drawText(time(line.position().coerceIn(0,line.length)),x,base,white)
+        x+=white.measureText(c.text)+gap*scale
+        val at=line.position().coerceIn(0,line.length)
+        progress(x,at.toFloat()/line.length)
+        drawText(clock(at),x+(track+gap)*scale,base,white)
         postInvalidateDelayed(tick)
+    }
+
+    // How far the song is: a line, bright up to its dot.
+    private fun Canvas.progress(x:Float, part:Float) {
+        val dot=x+track*scale*part
+        val high=thin*scale/2
+        val bright=white.alpha
+        white.alpha=bright*35/100
+        drawRoundRect(x,-high,x+track*scale,high,high,high,white)
+        white.alpha=bright
+        drawRoundRect(x,-high,dot,high,high,high,white)
+        drawCircle(dot,0f,bead*scale,white)
     }
 
     private fun Canvas.cover(b:Bitmap, half:Float) {

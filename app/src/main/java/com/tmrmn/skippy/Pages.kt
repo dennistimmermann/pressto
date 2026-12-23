@@ -99,8 +99,8 @@ private fun Choices(options:List<Pair<Int,Int>>, selected:Int, pick:(Int)->Unit)
             supportingContent=if(summary==0) null else { { Text(string(summary)) } },colors=rowColors()) { Text(string(title)) }
     } }.toTypedArray(),modifier=Modifier.selectableGroup())
 
-// "Volume up" and "Volume down": the button's action, the app a media action starts when nothing plays, and vibration, each with its list. Plain volume
-// runs nothing that could vibrate.
+// "Volume up" and "Volume down": the button's action and vibration, and the app a media action starts when nothing plays, each with its
+// list. Plain volume runs nothing that could vibrate.
 @Composable
 fun ButtonPage(b:Button) {
     val c = context()
@@ -110,12 +110,15 @@ fun ButtonPage(b:Button) {
     Screen(string(b.title)) {
         item { Press(b,centred) }
         item {
-            val app = c.preferred(b)?.let { c.packageManager.run { getApplicationLabel(getApplicationInfo(it,0)).toString() } }
-            Section(null,*listOfNotNull<@Composable (ListItemShapes)->Unit>(
+            Section(null,
                 { Link(it,R.drawable.ic_touch_app,string(R.string.action),string(action.title),if(b==Button.Up) Page.UpAction else Page.DownAction) },
-                if(action.media==0) null else { { Link(it,R.drawable.ic_music_note,string(R.string.preferred),app ?: string(R.string.none),if(b==Button.Up) Page.UpApp else Page.DownApp) } },
                 { Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration.title),if(b==Button.Up) Page.UpVibration else Page.DownVibration,action!=Action.Volume) },
-            ).toTypedArray())
+            )
+        }
+        if(action.media!=0) item {
+            val pkg = c.preferred(b)
+            val app = remember(pkg) { pkg?.let { p -> c.launcherApps { it==p }.firstOrNull() } }
+            Section(null,{ Link(it,R.drawable.ic_music_note,string(R.string.preferred),app?.name ?: string(R.string.none),if(b==Button.Up) Page.UpApp else Page.DownApp,image=app?.icon) })
         }
         item { Note(string(R.string.double_note)) }
     }
@@ -207,27 +210,26 @@ fun NotePage() {
     }
 }
 
-// "Timing": how quickly to tap, whether to wait for a third press, and the pause after changing the volume.
+// "Timing": the pause after changing the volume, how quickly to tap, and whether to wait for a third press.
 @Composable
 fun TimingPage() {
     val c = context()
 
     Screen(string(R.string.timing)) {
         item { Press(Button.Up,centred) }
-        item { Adjust(string(R.string.gap),c.gap(),100..400,stringResource(R.string.ms,c.gap()),string(R.string.quick) to string(R.string.relaxed)) { c.prefs.edit().putInt("gap",it).apply() } }
-        item { Section(null,{ PrefSwitch(it,R.drawable.ic_touch_app,string(R.string.third),"third",c.third(),string(R.string.third_summary)) }) }
         item {
             val pause = c.pause()
-            Adjust(string(R.string.hold_off),pause,0..5,if(pause==0) string(R.string.off) else stringResource(R.string.seconds,pause),
-                string(R.string.off) to stringResource(R.string.seconds,5),string(R.string.hold_off_summary),steps=4) { c.prefs.edit().putInt("pause",it).apply() }
+            Adjust(string(R.string.hold_off),pause,0..5,stringResource(R.string.seconds,pause),stringResource(R.string.seconds,0) to stringResource(R.string.seconds,5),steps=4) { c.prefs.edit().putInt("pause",it).apply() }
         }
+        item { Adjust(string(R.string.gap),c.gap(),100..400,stringResource(R.string.ms,c.gap()),string(R.string.quick) to string(R.string.relaxed)) { c.prefs.edit().putInt("gap",it).apply() } }
+        item { Section(null,{ PrefSwitch(it,R.drawable.ic_touch_app,string(R.string.third),"third",c.third(),string(R.string.third_summary)) }) }
         item { Note(string(R.string.timing_note)) }
     }
 }
 
 // A number's card, as Kinn's: title and value, the slider, and its ends' names below; steps as Slider's (stops between the ends).
 @Composable
-private fun Adjust(title:String, value:Int, range:IntRange, shown:String, ends:Pair<String,String>, summary:String?=null, enabled:Boolean=true, steps:Int=0, change:(Int)->Unit) {
+private fun Adjust(title:String, value:Int, range:IntRange, shown:String, ends:Pair<String,String>, enabled:Boolean=true, steps:Int=0, change:(Int)->Unit) {
     val colors = MaterialTheme.colorScheme
     // The thumb follows the finger itself; saved values snap to whole ones.
     var drag by remember { mutableStateOf<Float?>(null) }
@@ -237,7 +239,6 @@ private fun Adjust(title:String, value:Int, range:IntRange, shown:String, ends:P
                 Text(title,Modifier.weight(1f),style=MaterialTheme.typography.bodyLarge)
                 Text(shown,color=colors.primary,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyLarge)
             }
-            if(summary!=null) Text(summary,color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
             Slider(drag ?: value.toFloat(),{ drag=it; it.roundToInt().let { v -> if(v!=value) change(v) } },
                 Modifier.semantics { contentDescription=title; stateDescription=shown },enabled,
                 valueRange=range.first.toFloat()..range.last.toFloat(),steps=steps,onValueChangeFinished={ drag=null })

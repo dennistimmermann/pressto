@@ -40,8 +40,7 @@
  <string name="relaxed">Relaxed</string>
  <string name="third">Wait for a third press</string>
  <string name="third_summary">Three quick presses change the volume</string>
- <string name="hold_off">Pause after volume change</string>
- <string name="hold_off_summary">Presses then only change the volume</string>
+ <string name="hold_off">Disabled after adjusting volume for</string>
  <string name="timing_note">Shorter times make the buttons react faster.</string>
  <string name="preferred">Preferred app</string>
  <string name="preferred_note">Starts when nothing is playing.</string>

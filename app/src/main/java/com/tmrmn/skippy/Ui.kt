@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -204,18 +205,19 @@ private fun Title(text:String) = Text(text,style=MaterialTheme.typography.titleM
 @Composable
 private fun Summary(text:String?):(@Composable ()->Unit)? = text?.let { { Text(it) } }
 
+// image, such as an app's icon, takes the place of icon.
 @Composable
-fun Item(shapes:ListItemShapes, icon:Int?, title:String, summary:String?=null, onClick:(()->Unit)?=null, enabled:Boolean=true) {
-    val leading:(@Composable ()->Unit)? = icon?.let { { Box(Modifier.alpha(if(enabled) 1f else .38f)) { Glyph(it) } } }
+fun Item(shapes:ListItemShapes, icon:Int?, title:String, summary:String?=null, onClick:(()->Unit)?=null, enabled:Boolean=true, image:ImageBitmap?=null) {
+    val leading:(@Composable ()->Unit)? = if(image!=null) { { Image(image,null,Modifier.size(40.dp)) } } else icon?.let { { Box(Modifier.alpha(if(enabled) 1f else .38f)) { Glyph(it) } } }
     if(onClick==null) SegmentedListItem(shapes,leadingContent=leading,supportingContent=Summary(summary),colors=rowColors()) { Title(title) }
     else SegmentedListItem(onClick,shapes,enabled=enabled,leadingContent=leading,supportingContent=Summary(summary),colors=rowColors()) { Title(title) }
 }
 
 // A row that opens another page.
 @Composable
-fun Link(shapes:ListItemShapes, icon:Int, title:String, summary:String?, page:Page, enabled:Boolean=true) {
+fun Link(shapes:ListItemShapes, icon:Int, title:String, summary:String?, page:Page, enabled:Boolean=true, image:ImageBitmap?=null) {
     val nav = LocalNav.current
-    Item(shapes,icon,title,summary,{ nav.open(page) },enabled)
+    Item(shapes,icon,title,summary,{ nav.open(page) },enabled,image)
 }
 
 // A page's main switch: a large tonal card.

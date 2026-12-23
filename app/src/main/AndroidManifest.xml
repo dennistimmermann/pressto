@@ -9,6 +9,7 @@
   <intent><action android:name="android.intent.action.SHOW_ALARMS"/></intent>
   <!-- Players for Preferred app, and the service Media connects to. -->
   <intent><action android:name="android.intent.action.MEDIA_BUTTON"/></intent>
+  <intent><action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH"/></intent>
   <intent><action android:name="android.media.browse.MediaBrowserService"/></intent>
  </queries>
  <application android:dataExtractionRules="@xml/data_extraction_rules" android:label="@string/app_name" android:icon="@drawable/icon" android:theme="@style/Skippy">
