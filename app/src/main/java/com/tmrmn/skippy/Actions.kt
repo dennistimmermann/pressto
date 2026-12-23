@@ -2,6 +2,10 @@ package com.tmrmn.skippy
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 
 // What a double tap does. Volume is Android's own: the button isn't intercepted at all, so it has no delay. The others are
@@ -28,3 +32,17 @@ enum class Button(val pref:String, val key:Int, val title:Int, val default:Actio
     Down("down",KeyEvent.KEYCODE_VOLUME_DOWN,R.string.volume_down,Action.PreviousTrack),
 }
 fun Context.action(b:Button) = Action.entries.getOrNull(prefs.getInt(b.pref,b.default.ordinal)) ?: b.default
+
+// A failed action does nothing.
+fun AccessibilityService.perform(a:Action) {
+    when {
+        a.media!=0 -> getSystemService(AudioManager::class.java).run { listOf(KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP).forEach { dispatchMediaKeyEvent(KeyEvent(it,a.media)) } }
+        a==Action.Assistant -> runCatching { startActivity(Intent(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        // Recents twice is Android's quick switch. The second right after the first works on Pixels (measured in Kinn).
+        a==Action.PreviousApp -> {
+            performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
+            Handler(Looper.getMainLooper()).postDelayed({ performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS) },50)
+        }
+        else -> performGlobalAction(a.global)
+    }
+}
