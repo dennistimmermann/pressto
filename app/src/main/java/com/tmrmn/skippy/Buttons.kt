@@ -47,7 +47,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val taken=mutableSetOf<Int>()
     private var app:String?=null
     private var off=emptySet<String>()
-    // Until when the buttons are Android's, as Skippy just changed the volume (pause); every press in that time extends it.
+    // Until when the buttons are Android's, as the volume was just changed (pause); every press in that time extends it.
     private var quiet=0L
 
     override fun onServiceConnected() {
@@ -65,6 +65,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         // Ringing and calls keep Android's own buttons.
         if(!on() || !Setup.consented(this) || action(b)==Action.Volume || app in off || SystemClock.uptimeMillis()<quiet || audio.mode!=AudioManager.MODE_NORMAL) {
             taps.flush()
+            if(action(b)==Action.Volume) extend()
             return false
         }
         taken+=b.key
