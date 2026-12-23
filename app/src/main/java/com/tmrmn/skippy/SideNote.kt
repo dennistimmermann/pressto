@@ -22,8 +22,8 @@ import kotlin.math.min
 
 // Side Note's switch and its height: the middle's distance from the top of the upright screen, in % (its page has both).
 fun Context.sideNote() = prefs.getBoolean("sideNote",true)
-// Beside the volume buttons of a Pixel 11 Pro, roughly; Android doesn't tell where they are.
-fun Context.sideNoteAt() = prefs.getInt("sideNoteAt",36)
+// By default halfway, near a Pixel 11 Pro's volume buttons (47); Android doesn't tell where they are.
+fun Context.sideNoteAt() = prefs.getInt("sideNoteAt",50)
 val sideNoteRange = 10..90
 
 // Side Note, the action's name after a double tap: it bulges out of the screen's edge beside the volume buttons, black as the bezel and with
