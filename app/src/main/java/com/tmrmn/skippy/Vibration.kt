@@ -23,6 +23,13 @@ enum class Vibration(val title:Int, val effect:VibrationEffect?) {
     Fall(R.string.fall,wave(60 to 255,60 to 185,60 to 125,60 to 80,60 to 45,60 to 20)),
     Bounce(R.string.bounce,wave(40 to 255,220 to 0,30 to 190,150 to 0,25 to 130,95 to 0,20 to 90,55 to 0,15 to 65,30 to 0,15 to 45)),
     Purr(R.string.purr,wave(70 to 30,70 to 70,70 to 110,70 to 70,70 to 30,70 to 70,70 to 110,70 to 70,70 to 30,70 to 70,70 to 110,70 to 70,70 to 30)),
+    // Whistles up, bursts and crackles.
+    Firework(R.string.firework,wave(50 to 15,50 to 30,50 to 50,50 to 75,50 to 100,180 to 0,90 to 255,110 to 0,
+        12 to 120,45 to 0,10 to 80,70 to 0,12 to 140,35 to 0,10 to 60,80 to 0,10 to 90,60 to 0,10 to 40)),
+    // Chuffs in fours, faster and faster.
+    Train(R.string.train,wave(35 to 220,155 to 0,25 to 110,145 to 0,25 to 110,130 to 0,25 to 110,115 to 0,
+        35 to 240,100 to 0,25 to 120,85 to 0,25 to 120,70 to 0,25 to 120,60 to 0,
+        35 to 255,50 to 0,25 to 130,45 to 0,25 to 130,40 to 0,25 to 130)),
 }
 fun Context.vibration(b:Button) = Vibration.entries.getOrElse(prefs.getInt(b.vibration,0)) { Vibration.None }
 

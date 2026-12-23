@@ -40,6 +40,8 @@
  <string name="rise">Rise</string>
  <string name="fall">Fall</string>
  <string name="purr">Purr</string>
+ <string name="firework">Firework</string>
+ <string name="train">Train</string>
  <string name="off_title">%1$s is off</string>
  <string name="off_text">%1$s’s accessibility service is off. Android also turns it off after a force stop. Your settings are kept.</string>
  <string name="turn_on">Turn on</string>
