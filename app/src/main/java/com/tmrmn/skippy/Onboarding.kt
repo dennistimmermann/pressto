@@ -3,7 +3,11 @@
 package com.tmrmn.skippy
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -15,9 +19,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,12 +83,11 @@ private fun Welcome(start:()->Unit) = Flow(listOf(true,false),string(R.string.ge
 }
 
 // The last page: two presses of a volume button, however far apart, knock on it and set off the arrival (Arrival.kt), then Settings
-// follows, at once when the arrival is skipped. No action runs.
+// follows, at once with Android's animations off. After Skip the arrival plays over Settings (App). No action runs.
 @Composable
 private fun Ready() {
     val c = context()
     val nav = LocalNav.current
-    val colors = MaterialTheme.colorScheme
     // Saved, so a rotation midway plays the arrival again instead of asking for more presses.
     var presses by rememberSaveable { mutableIntStateOf(0) }
     val arriving = presses>1
@@ -96,15 +104,41 @@ private fun Ready() {
         if(!arriving) return@LaunchedEffect
 
         Setup.finish(c)
-        Arrival.play()
+        Arrival.play(c)
         leave()
     }
 
     Flow(null,null,{},string(R.string.skip),{ if(!arriving) leave() },{ fade },art={
         Noted(true,c.sideNoteAt(),c.sideNoteLeft(),Modifier.align(Alignment.CenterHorizontally).padding(vertical=8.dp),party=true)
     }) {
-        Header(null,string(R.string.ready),string(R.string.ready_text))
-        Notice(string(if(presses==0) R.string.press else R.string.press_again),string(R.string.press_text),colors.primaryContainer,colors.onPrimaryContainer)
+        Text(string(R.string.ready),Modifier.fillMaxWidth().semantics { heading() },textAlign=TextAlign.Center,style=MaterialTheme.typography.titleLarge)
+        Ask(presses)
+    }
+}
+
+// What the last page is for, as its largest thing: the request, and a circle for each of the two presses that fills with it.
+@Composable
+private fun Ask(presses:Int) {
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.displaySmall.copy(fontWeight=FontWeight.SemiBold,lineBreak=LineBreak.Heading)
+    Surface(Modifier.fillMaxWidth(),shape=RoundedCornerShape(40.dp),color=colors.primary) {
+        Column(Modifier.padding(24.dp,32.dp),Arrangement.spacedBy(24.dp),Alignment.CenterHorizontally) {
+            // As high as two lines throughout, so the box keeps its size.
+            Box(Modifier.heightIn(min=with(LocalDensity.current) { (style.lineHeight*2).toDp() }),Alignment.Center) {
+                Text(string(listOf(R.string.press,R.string.press_again,R.string.press_done)[presses]),Modifier.semantics { liveRegion=LiveRegionMode.Polite },
+                    textAlign=TextAlign.Center,style=style)
+            }
+            Row(horizontalArrangement=Arrangement.spacedBy(16.dp)) {
+                repeat(2) { i ->
+                    val full by animateFloatAsState(if(i<presses) 1f else 0f,spring(Spring.DampingRatioMediumBouncy))
+                    Box(Modifier.size(56.dp).border(3.dp,colors.onPrimary,CircleShape),Alignment.Center) {
+                        Box(Modifier.size(56.dp).graphicsLayer { scaleX=full; scaleY=full }.background(colors.onPrimary,CircleShape),Alignment.Center) {
+                            Icon(painterResource(R.drawable.ic_check),null,Modifier.size(32.dp),colors.primary)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

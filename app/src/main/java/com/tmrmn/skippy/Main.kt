@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.delay
 
 class Main:ComponentActivity() {
     // A field, because SharedPreferences holds its listeners weakly.
@@ -61,6 +62,12 @@ private fun App(start:List<Page>) {
     // Keeps each page's scroll position while it is covered by another page.
     val saved = rememberSaveableStateHolder()
     BackHandler(nav.canBack) { nav.back() }
+    // After Skip, or once Accessibility is turned on later.
+    val c = context()
+    if(nav.page!=Page.Welcome && Arrival.due(c)) LaunchedEffect(Unit) {
+        delay(Arrival.settle)
+        Arrival.play(c)
+    }
     if(nav.page in listOf(Page.Note,Page.Place,Page.Colours)) LifecycleResumeEffect(Unit) {
         staged=true
         onPauseOrDispose { staged=false }

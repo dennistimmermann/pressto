@@ -422,7 +422,7 @@ fun AboutPage() {
     var open by remember { mutableStateOf<Pair<String,String>?>(null) }
     // Five taps on Version play the arrival (Arrival.kt).
     var taps by remember { mutableIntStateOf(0) }
-    if(taps>=5) LaunchedEffect(Unit) { Arrival.play(); taps=0 }
+    if(taps>=5) LaunchedEffect(Unit) { Arrival.play(c); taps=0 }
     // Joins hard-wrapped lines so the text reflows; blank lines stay.
     fun raw(id:Int) = c.resources.openRawResource(id).bufferedReader().use { it.readText() }.replace(Regex("(?<!\\n)\\n(?!\\n)[ \\t]*")," ")
 

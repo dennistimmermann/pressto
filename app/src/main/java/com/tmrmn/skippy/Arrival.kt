@@ -25,7 +25,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-// The arrival, from Kinn: how onboarding ends, and five taps on About's Version. Side Note accelerates in while the vibration builds
+// The arrival, from Kinn, is how Side Note shows the first time: as onboarding ends, else over the page that follows once
+// Accessibility is on (App); five taps on About's Version play it again. Side Note accelerates in while the vibration builds
 // up; as it lands the confetti flies, then, after drop in silence, a deep thock. The page jumps out of the way meanwhile and
 // drops back with the thock. Times in ms, real ones whatever Android's animator scale.
 object Arrival {
@@ -34,6 +35,7 @@ object Arrival {
     const val arrival=1600L         // Side Note's slide-in, the build-up
     const val drop=80L              // the silence between it and the reveal, the confetti already flying
     const val reveal=arrival+drop
+    const val settle=400L           // Settings sliding in after Skip, before it
     const val stay=1000L            // onboarding's last page stays this long after the reveal
     const val burst=500L            // the confetti shooting out
     const val confetti=burst+2100L  // then drifting down
@@ -49,10 +51,14 @@ object Arrival {
     // Where Side Note begins and ends along its edge while the confetti flies, in px.
     var ends by mutableStateOf<Pair<Float,Float>?>(null)
 
+    // Whether it is still to come. Interrupted, it plays again.
+    fun due(c:Context) = ButtonService.live!=null && Setup.done(c) && !c.local.getBoolean("arrived",false)
+
     // Returns stay after the reveal, or at once when the arrival is skipped.
-    suspend fun play() {
+    suspend fun play(c:Context) {
         edge=ButtonService.live?.arrive() ?: return
         try { frames(reveal+stay) { lifted=lift(it) } } finally { lifted=0f }
+        c.local.edit().putBoolean("arrived",true).apply()
     }
 
     // A press of a volume button knocks on the page from its side.

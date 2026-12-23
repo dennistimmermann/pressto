@@ -15,6 +15,9 @@ import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 // The settings, all that Android's backup takes (res/xml/data_extraction_rules.xml); local holds what belongs to this phone.
 val Context.prefs:SharedPreferences get() {
@@ -47,7 +50,7 @@ var trying:(()->Unit)?=null
 class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreferenceChangeListener {
     companion object {
         // While it is on; same process as the pages, so no binding.
-        var live:ButtonService?=null; private set
+        var live by mutableStateOf<ButtonService?>(null); private set
     }
     private val handler=Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(AudioManager::class.java) }
