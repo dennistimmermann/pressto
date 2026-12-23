@@ -149,6 +149,7 @@
  <string name="welcome_title">Skip tracks without looking</string>
  <string name="welcome_text">%1$s turns a quick double tap on a volume button into an action, like the next track. Single presses still change the volume.</string>
  <string name="ready">%1$s is ready</string>
+ <string name="ready_text">Try it: two presses, as fast or slow as you like.</string>
  <string name="press">Press a volume button twice</string>
  <string name="press_again">And once more!</string>
  <string name="press_done">That’s it!</string>
