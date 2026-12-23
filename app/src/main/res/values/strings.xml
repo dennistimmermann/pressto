@@ -36,7 +36,7 @@
  <string name="behaviour">Behaviour</string>
  <string name="off_apps">Off in selected apps</string>
  <string name="none">None</string>
- <string name="apps_note">The volume buttons work as usual while one of these apps is in front. For apps that use the buttons themselves, such as cameras.</string>
+ <string name="apps_note">The volume buttons work as usual while one of these apps is in front. For apps that use the buttons themselves, such as cameras and alarm clocks.</string>
  <string name="search_apps">Search apps</string>
  <string name="clear_search">Clear search</string>
  <string name="no_apps">No apps found</string>
@@ -59,7 +59,7 @@
  <string name="act">Run the action you pick for a double tap, like play / pause or the next track</string>
  <string name="front">See which app is in front, so %1$s can stay off in apps you pick</string>
  <string name="content">Reads what apps show</string>
- <string name="keys">Reads what you type. Android also hands it the keys of connected keyboards; %1$s passes them on unread</string>
+ <string name="keys">Reads what you type. Android also hands it the keys of connected keyboards; %1$s ignores them</string>
  <string name="offline">Connects to the internet or shares data</string>
  <string name="access_text">%1$s uses Android’s accessibility service, the only way an app can notice a double tap on the volume buttons.</string>
  <string name="access_on">%1$s notices double taps on the volume buttons</string>

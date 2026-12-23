@@ -51,7 +51,7 @@ private fun Context.launcherApps():List<App> {
 fun AppsPage() {
     val c = context()
     val off = c.offApps()
-    // The whole set is written, so the camera default becomes explicit on the first change; getStringSet's set must not be modified.
+    // The whole set is written, so the default becomes explicit on the first change; getStringSet's set must not be modified.
     fun set(pkg:String, on:Boolean) = c.prefs.edit().putStringSet("offApps",off.toMutableSet().apply { if(on) add(pkg) else remove(pkg) }).apply()
     val apps by produceState<List<App>?>(null) { value = withContext(Dispatchers.IO) { c.launcherApps() } }
     var query by rememberSaveable { mutableStateOf("") }
