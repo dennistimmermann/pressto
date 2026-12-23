@@ -1,0 +1,154 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package com.tmrmn.skippy
+
+import android.app.ActivityManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage), Off in selected apps and About; the permission page
+// is in Permissions.kt.
+
+val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
+
+private class App(val name:String, val pkg:String, val icon:ImageBitmap)
+
+// An app's launcher icon, px across; an adaptive icon draws in the system's mask shape.
+private fun Context.app(info:ActivityInfo, px:Int) = App(info.loadLabel(packageManager).toString(),info.packageName,
+    Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888).also { info.loadIcon(packageManager).apply { setBounds(0,0,px,px) }.draw(Canvas(it)) }.asImageBitmap())
+
+private fun Context.launcherApps():List<App> {
+    val px = (40*resources.displayMetrics.density).toInt()
+    return packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
+        .map { it.activityInfo }.filter { it.packageName!=packageName }.distinctBy { it.packageName }
+        .map { app(it,px) }.sortedBy { it.name.lowercase() }
+}
+
+// "Off in selected apps": every launcher app with a switch, searchable (pref "offApps", see offApps()).
+@Composable
+fun AppsPage() {
+    val c = context()
+    val off = c.offApps()
+    // The whole set is written, so the camera default becomes explicit on the first change; getStringSet's set must not be modified.
+    fun set(pkg:String, on:Boolean) = c.prefs.edit().putStringSet("offApps",off.toMutableSet().apply { if(on) add(pkg) else remove(pkg) }).apply()
+    val apps by produceState<List<App>?>(null) { value = withContext(Dispatchers.IO) { c.launcherApps() } }
+    var query by rememberSaveable { mutableStateOf("") }
+
+    // Rows sit SegmentedGap apart like a Section; the items above them add their own space.
+    Screen(string(R.string.off_apps),ListItemDefaults.SegmentedGap) {
+        item { Note(string(R.string.apps_note)) }
+        item {
+            TextField(query,{ query=it },Modifier.fillMaxWidth().padding(vertical=12.dp),placeholder={ Text(string(R.string.search_apps)) },singleLine=true,
+                leadingIcon={ Icon(painterResource(R.drawable.ic_search),null) },
+                trailingIcon={ if(query.isNotEmpty()) IconButton({ query="" }) { Icon(painterResource(R.drawable.ic_close),string(R.string.clear_search)) } },
+                shape=RoundedCornerShape(28.dp),
+                colors=TextFieldDefaults.colors(focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent))
+        }
+        val shown = apps?.filter { it.name.contains(query.trim(),true) }
+        when {
+            shown==null -> item { Box(Modifier.fillMaxWidth().padding(24.dp),Alignment.Center) { LoadingIndicator() } }
+            shown.isEmpty() -> item { Note(string(R.string.no_apps)) }
+            else -> items(shown.size,{ shown[it].pkg }) { i ->
+                val a = shown[i]
+                val checked = a.pkg in off
+                SegmentedListItem(checked=checked,onCheckedChange={ v:Boolean -> set(a.pkg,v) },shapes=segment(i,shown.size),modifier=switch,
+                    leadingContent={ Image(a.icon,null,Modifier.size(40.dp)) },trailingContent={ Switched(checked) },colors=rowColors()) { Text(a.name) }
+            }
+        }
+    }
+}
+
+private val centred = Modifier.fillMaxWidth().wrapContentWidth()
+
+// Radio rows with a summary (0 for none).
+@Composable
+private fun Choices(options:List<Pair<Int,Int>>, selected:Int, pick:(Int)->Unit) =
+    Section(null,*options.mapIndexed { i,(title,summary) -> @Composable { s:ListItemShapes ->
+        SegmentedListItem(selected=i==selected,onClick={ pick(i) },shapes=s,modifier=radio,leadingContent={ RadioButton(i==selected,null,mute) },
+            supportingContent=if(summary==0) null else { { Text(string(summary)) } },colors=rowColors()) { Text(string(title)) }
+    } }.toTypedArray(),modifier=Modifier.selectableGroup())
+
+// "Volume up" and "Volume down": what a double tap does (the button's pref, see action()).
+@Composable
+fun ButtonPage(b:Button) {
+    val c = context()
+    val picked = c.action(b)
+
+    Screen(string(b.title)) {
+        item { Press(b,centred) }
+        item {
+            Choices(Action.entries.map { it.title to if(it==Action.Volume) R.string.volume_summary else 0 },picked.ordinal) {
+                c.prefs.edit().putInt(b.pref,it).apply()
+            }
+        }
+        item { Note(string(R.string.double_note)) }
+    }
+}
+
+// Third-party parts Skippy ships (THIRD_PARTY_NOTICES.md): title, notice, and licence name and text; each opens its notice
+// with the licence text. Their texts stay English (legal notices), so they are untranslatable resources.
+private val apacheLicence = R.string.apache to R.raw.apache
+private val notices = listOf(
+    Triple(R.string.notice_symbols,R.string.notice_symbols_text,apacheLicence),
+    Triple(R.string.notice_androidx,R.string.notice_androidx_text,apacheLicence),
+    Triple(R.string.notice_kotlin,R.string.notice_kotlin_text,apacheLicence),
+    Triple(R.string.notice_unbounded,R.string.notice_unbounded_text,R.string.ofl to R.raw.ofl),
+)
+
+@Composable
+fun AboutPage() {
+    val c = context()
+    // Title and text of the licence dialog, when open.
+    var open by remember { mutableStateOf<Pair<String,String>?>(null) }
+    // Joins hard-wrapped lines so the text reflows; blank lines stay.
+    fun raw(id:Int) = c.resources.openRawResource(id).bufferedReader().use { it.readText() }.replace(Regex("(?<!\\n)\\n(?!\\n)[ \\t]*")," ")
+
+    Screen(string(R.string.about)) {
+        item {
+            Section(null,
+                { Item(it,null,string(R.string.version),stringResource(R.string.version_build,c.version,c.build)) },
+                { Item(it,null,string(R.string.made_by)) },
+            )
+        }
+        // Debug build only, so not translated: onboarding from the start. Android closes the app.
+        if(c.packageName.endsWith(".debug")) item {
+            Section(null,{ Item(it,null,"Reset","Deletes all settings and starts onboarding again. Android closes the app.",{
+                c.getSystemService(ActivityManager::class.java).clearApplicationUserData()
+            }) })
+        }
+        item {
+            Section(string(R.string.acknowledgements),*notices.map { (title,notice,licence) -> @Composable { s:ListItemShapes ->
+                val name = string(title)
+                val text = string(notice)
+                val kind = string(licence.first)
+                Item(s,null,name,kind,{ open = name to text+"\n\n"+kind+"\n"+raw(licence.second) })
+            } }.toTypedArray())
+        }
+    }
+
+    val (title,text) = open ?: return
+    AlertDialog({ open=null },{ TextButton({ open=null }) { Text(string(R.string.close)) } },title={ Text(title) },
+        text={ Text(text,Modifier.verticalScroll(rememberScrollState()),style=MaterialTheme.typography.bodySmall) })
+}

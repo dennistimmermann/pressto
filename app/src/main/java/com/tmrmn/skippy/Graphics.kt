@@ -1,0 +1,95 @@
+package com.tmrmn.skippy
+
+import android.animation.ValueAnimator
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.dp
+
+// The pages' header picture, drawn on a Canvas in theme colour roles, in Kinn's style.
+
+// A decorative 300 dp square: a rounded backdrop, drawn in 300 units.
+@Composable
+private fun Art(modifier:Modifier, draw:DrawScope.(ColorScheme,Boolean)->Unit) {
+    val colors = MaterialTheme.colorScheme
+    val dark = isSystemInDarkTheme()
+    Canvas(modifier.size(300.dp)) {
+        scale(size.width/300,Offset.Zero) {
+            clipPath(Path().apply { addRoundRect(RoundRect(0f,20f,300f,280f,CornerRadius(40f))) }) {
+                drawRect(colors.surfaceContainerHigh,Offset(0f,20f),Size(300f,260f))
+                draw(colors,dark)
+            }
+        }
+    }
+}
+
+// A picture's own clock in seconds, 0 while off: a picture is not a UI transition, so it ignores Android's animator scale.
+@Composable
+private fun clock(on:Boolean):Float {
+    var t by remember { mutableFloatStateOf(0f) }
+    if(on) LaunchedEffect(Unit) {
+        val start = withFrameNanos { it }
+        while(true) withFrameNanos { t = (it-start)/1e9f }
+    } else t = 0f
+    return t
+}
+
+private const val cycle = 2.4f
+// The two presses' start, in seconds into a cycle.
+private val presses = listOf(.3f,.55f)
+
+// A phone from the front with its volume buttons on the right edge: one button is pressed twice quickly, each press with a
+// ring, then the skip symbol shows on the screen. button: which one, or null for each in turn; still, while Android's
+// animations are off, the second press with its ring and the symbol.
+@Composable
+fun Press(button:Button?, modifier:Modifier=Modifier) {
+    val still = !ValueAnimator.areAnimatorsEnabled()
+    val t = clock(!still)
+    val s = t%cycle
+    val pressed = button ?: Button.entries[(t/cycle).toInt()%2]
+    fun ramp(from:Float, to:Float) = ((s-from)/(to-from)).coerceIn(0f,1f)
+    val dip = if(still) 1f else presses.maxOf { ramp(it,it+.06f)*(1-ramp(it+.1f,it+.18f)) }
+    val rings = if(still) listOf(.35f) else presses.map { ramp(it,it+.6f) }.filter { it>0f && it<1f }
+    val symbol = if(still) 1f else ramp(.85f,1f)*(1-ramp(2f,2.25f))
+
+    Art(modifier) { colors,dark ->
+        // The buttons first, so the body covers the part pushed in.
+        Button.entries.forEach { b ->
+            val top = if(b==Button.Up) 88f else 126f
+            val d = if(b==pressed) dip else 0f
+            drawRoundRect(lerp(colors.outline,colors.primary,d),Offset(196f-4*d,top),Size(9f,30f),CornerRadius(3f))
+        }
+        val body = Path().apply { addRoundRect(RoundRect(100f,38f,200f,262f,CornerRadius(22f))) }
+        drawPath(body,Color.Black)
+        if(dark) drawPath(body,colors.outline,style=Stroke(1.5f))
+        drawRoundRect(colors.primaryContainer,Offset(106f,44f),Size(88f,212f),CornerRadius(16f))
+        val card = if(dark) colors.surfaceContainerHighest else colors.surfaceContainerLowest
+        listOf(58f to 40f,104f to 24f).forEach { (y,h) -> drawRoundRect(card,Offset(114f,y),Size(72f,h),CornerRadius(8f)) }
+
+        val y = if(pressed==Button.Up) 103f else 141f
+        rings.forEach { p -> drawCircle(colors.primary,6+26*p,Offset(207f,y),.7f*(1-p),Stroke(2.5f)) }
+
+        // The skip symbol, a double chevron as in the logo, growing in.
+        if(symbol>0f) scale(.7f+.3f*symbol,Offset(150f,170f)) {
+            drawCircle(colors.primary,26f,Offset(150f,170f),symbol)
+            for(x in listOf(144f,156f)) drawPath(Path().apply { moveTo(x-5,160f); lineTo(x+5,170f); lineTo(x-5,180f) },colors.onPrimary,symbol,
+                Stroke(4f,cap=StrokeCap.Round,join=StrokeJoin.Round))
+        }
+    }
+}
