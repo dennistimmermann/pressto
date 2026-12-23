@@ -72,6 +72,7 @@ private fun App(start:List<Page>) {
                 Page.Up,Page.Down -> ButtonPage(page.button!!)
                 Page.UpAction,Page.DownAction -> ActionPage(page.button!!)
                 Page.UpVibration,Page.DownVibration -> VibrationPage(page.button!!)
+                Page.UpApp,Page.DownApp -> PlayerPage(page.button!!)
                 Page.Timing -> TimingPage()
                 Page.Note -> NotePage()
                 Page.Apps -> AppsPage()

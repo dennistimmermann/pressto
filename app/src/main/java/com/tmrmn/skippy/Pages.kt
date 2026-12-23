@@ -34,7 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Action and Vibration, Timing, Side Note, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Action, Preferred app and Vibration, Timing, Side Note, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
@@ -45,10 +45,10 @@ private class App(val name:String, val pkg:String, val icon:ImageBitmap)
 private fun Context.app(info:ActivityInfo, px:Int) = App(info.loadLabel(packageManager).toString(),info.packageName,
     Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888).also { info.loadIcon(packageManager).apply { setBounds(0,0,px,px) }.draw(Canvas(it)) }.asImageBitmap())
 
-private fun Context.launcherApps():List<App> {
+private fun Context.launcherApps(want:(String)->Boolean={ true }):List<App> {
     val px = (40*resources.displayMetrics.density).toInt()
     return packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
-        .map { it.activityInfo }.filter { it.packageName!=packageName }.distinctBy { it.packageName }
+        .map { it.activityInfo }.filter { it.packageName!=packageName && want(it.packageName) }.distinctBy { it.packageName }
         .map { app(it,px) }.sortedBy { it.name.lowercase() }
 }
 
@@ -74,7 +74,7 @@ fun AppsPage() {
         }
         val shown = apps?.filter { it.name.contains(query.trim(),true) }
         when {
-            shown==null -> item { Box(Modifier.fillMaxWidth().padding(24.dp),Alignment.Center) { LoadingIndicator() } }
+            shown==null -> item { Loading() }
             shown.isEmpty() -> item { Note(string(R.string.no_apps)) }
             else -> items(shown.size,{ shown[it].pkg }) { i ->
                 val a = shown[i]
@@ -86,6 +86,9 @@ fun AppsPage() {
     }
 }
 
+@Composable
+private fun Loading() = Box(Modifier.fillMaxWidth().padding(24.dp),Alignment.Center) { LoadingIndicator() }
+
 private val centred = Modifier.fillMaxWidth().wrapContentWidth()
 
 // Radio rows with a summary (0 for none).
@@ -96,7 +99,8 @@ private fun Choices(options:List<Pair<Int,Int>>, selected:Int, pick:(Int)->Unit)
             supportingContent=if(summary==0) null else { { Text(string(summary)) } },colors=rowColors()) { Text(string(title)) }
     } }.toTypedArray(),modifier=Modifier.selectableGroup())
 
-// "Volume up" and "Volume down": the button's action and vibration, each with its list. Plain volume runs nothing that could vibrate.
+// "Volume up" and "Volume down": the button's action, the app a media action starts when nothing plays, and vibration, each with its list. Plain volume
+// runs nothing that could vibrate.
 @Composable
 fun ButtonPage(b:Button) {
     val c = context()
@@ -106,10 +110,12 @@ fun ButtonPage(b:Button) {
     Screen(string(b.title)) {
         item { Press(b,centred) }
         item {
-            Section(null,
+            val app = c.preferred(b)?.let { c.packageManager.run { getApplicationLabel(getApplicationInfo(it,0)).toString() } }
+            Section(null,*listOfNotNull<@Composable (ListItemShapes)->Unit>(
                 { Link(it,R.drawable.ic_touch_app,string(R.string.action),string(action.title),if(b==Button.Up) Page.UpAction else Page.DownAction) },
+                if(action.media==0) null else { { Link(it,R.drawable.ic_music_note,string(R.string.preferred),app ?: string(R.string.none),if(b==Button.Up) Page.UpApp else Page.DownApp) } },
                 { Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration.title),if(b==Button.Up) Page.UpVibration else Page.DownVibration,action!=Action.Volume) },
-            )
+            ).toTypedArray())
         }
         item { Note(string(R.string.double_note)) }
     }
@@ -127,6 +133,29 @@ fun ActionPage(b:Button) {
                 c.prefs.edit().putInt(b.pref,it).apply()
             }
         }
+    }
+}
+
+// A button's "Preferred app": the player its media action starts when nothing plays.
+@Composable
+fun PlayerPage(b:Button) {
+    val c = context()
+    val picked = c.preferred(b)
+    val apps by produceState<List<App>?>(null) { value = withContext(Dispatchers.IO) { val players = c.players(); c.launcherApps { it in players } } }
+
+    Screen(string(R.string.preferred)) {
+        item { Note(string(R.string.preferred_note)) }
+        val shown = apps
+        if(shown==null) item { Loading() }
+        else item {
+            Section(null,*(listOf<App?>(null)+shown).map { a -> @Composable { s:ListItemShapes ->
+                val on = a?.pkg==picked
+                SegmentedListItem(selected=on,onClick={ c.prefs.edit().putString(b.app,a?.pkg).apply() },shapes=s,modifier=radio,leadingContent={ RadioButton(on,null,mute) },
+                    supportingContent=if(a!=null) null else { { Text(string(R.string.none_summary)) } },
+                    trailingContent=a?.let { { Image(it.icon,null,Modifier.size(40.dp)) } },colors=rowColors()) { Text(a?.name ?: string(R.string.none)) }
+            } }.toTypedArray(),modifier=Modifier.selectableGroup())
+        }
+        if(!c.access()) item { Section(null,{ Item(it,R.drawable.ic_music_note,string(R.string.access),string(R.string.access_resume),c::openAccess) }) }
     }
 }
 
@@ -158,6 +187,12 @@ fun NotePage() {
         item { Noted(on,at,centred) }
         item { MainSwitch(string(R.string.use_side_note),on) { c.prefs.edit().putBoolean("sideNote",it).apply() } }
         item { Adjust(string(R.string.position),at,sideNoteRange,stringResource(R.string.percent,at),string(R.string.top) to string(R.string.bottom),enabled=on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
+        item {
+            val song = c.song()
+            Section(null,{ SegmentedListItem(song,{ v:Boolean -> c.prefs.edit().putBoolean("song",v).apply(); if(v && !c.access()) c.openAccess() },it,switch,enabled=on,
+                leadingContent={ Glyph(R.drawable.ic_music_note) },supportingContent={ Text(string(R.string.song_summary)) },
+                trailingContent={ Switched(song) },colors=rowColors()) { Text(string(R.string.song)) } })
+        }
         item { Note(string(R.string.side_note_note)) }
     }
 }

@@ -42,6 +42,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val taps=Taps(::gap,::third,::wait,::step) { key -> run(Button.entries.first { it.key==key }) }
     private val note by lazy { SideNote(this) }
+    private val media by lazy { Media(this) { note.swap(it.text,it.cover) } }
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
     private val taken=mutableSetOf<Int>()
@@ -82,8 +83,9 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private fun run(b:Button) {
         val a=action(b)
         vibrate(vibration(b))
-        if(sideNote() && a!=Action.Screenshot) note.show(getString(a.title)) else note.hide()
-        perform(a)
+        if(sideNote() && a!=Action.Screenshot) note.show(getString(a.title),long=a.media!=0 && song()) else note.hide()
+        media.stop()
+        if(a.media!=0) media.press(a,preferred(b)) else perform(a)
     }
 
     private fun extend() { quiet=SystemClock.uptimeMillis()+pause()*1000 }
@@ -119,6 +121,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     // Not only once destroyed: without its connection to Android the service can't show the note any more.
     override fun onUnbind(i:Intent?):Boolean {
         handler.removeCallbacksAndMessages(null)
+        media.stop()
         note.hide()
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         return super.onUnbind(i)

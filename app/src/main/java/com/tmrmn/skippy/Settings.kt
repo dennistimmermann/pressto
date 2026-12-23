@@ -38,6 +38,7 @@ fun Settings() {
         item {
             Section(string(R.string.permissions),
                 { Link(it,R.drawable.ic_shield,string(R.string.accessibility),onOff(service),Page.Access) },
+                { Item(it,R.drawable.ic_music_note,string(R.string.access),onOff(c.access()),c::openAccess) },
             )
         }
         item {

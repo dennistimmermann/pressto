@@ -3,7 +3,6 @@ package com.tmrmn.skippy
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
@@ -26,19 +25,19 @@ enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
     PreviousApp(R.string.previous_app),
 }
 
-// The volume buttons; pref keeps the Action's index, vibration the Vibration's.
+// The volume buttons; pref keeps the Action's index, vibration the Vibration's, app the preferred app's package.
 enum class Button(val pref:String, val key:Int, val title:Int, val default:Action) {
     Up("up",KeyEvent.KEYCODE_VOLUME_UP,R.string.volume_up,Action.Next),
     Down("down",KeyEvent.KEYCODE_VOLUME_DOWN,R.string.volume_down,Action.PreviousTrack);
 
     val vibration = pref+"Vibration"
+    val app = pref+"App"
 }
 fun Context.action(b:Button) = Action.entries.getOrNull(prefs.getInt(b.pref,b.default.ordinal)) ?: b.default
 
-// A failed action does nothing.
+// All but the media keys (Media). A failed action does nothing.
 fun AccessibilityService.perform(a:Action) {
     when {
-        a.media!=0 -> getSystemService(AudioManager::class.java).run { listOf(KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP).forEach { dispatchMediaKeyEvent(KeyEvent(it,a.media)) } }
         a==Action.Assistant -> runCatching { startActivity(Intent(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         // Recents twice is Android's quick switch. The second right after the first works on Pixels (measured in Kinn).
         a==Action.PreviousApp -> {

@@ -52,7 +52,7 @@ fun context():Context {
 }
 
 // Every screen. A button's pages carry their Button, its own first; Agree is the standalone disclosure (StepPage).
-enum class Page(val button:Button?=null) { Welcome, Settings, Up(Button.Up), Down(Button.Down), UpAction(Button.Up), DownAction(Button.Down), UpVibration(Button.Up), DownVibration(Button.Down), Timing, Note, Apps, Access, About, Agree }
+enum class Page(val button:Button?=null) { Welcome, Settings, Up(Button.Up), Down(Button.Down), UpAction(Button.Up), DownAction(Button.Down), UpVibration(Button.Up), DownVibration(Button.Down), UpApp(Button.Up), DownApp(Button.Down), Timing, Note, Apps, Access, About, Agree }
 
 class Nav(private val stack:MutableState<List<Page>>) {
     val page get() = stack.value.last()

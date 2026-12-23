@@ -42,6 +42,13 @@
  <string name="pause">Pause after volume change</string>
  <string name="pause_summary">For this long, more presses only change the volume and never run an action</string>
  <string name="timing_note">Buttons feel slow? Shorten the time between taps, and turn off the wait for a third press: a double tap then acts the moment you release the button.</string>
+ <string name="preferred">Preferred app</string>
+ <string name="preferred_note">When nothing is playing, a double tap starts this app and plays. Otherwise it controls whatever is playing.</string>
+ <string name="none_summary">Android wakes the app that played last</string>
+ <string name="access">Media access</string>
+ <string name="access_resume">Allow it to resume a paused player first. Android calls it notification access, but %1$s gets no notifications.</string>
+ <string name="song">Show the song</string>
+ <string name="song_summary">Cover and title after play or skip. Needs Android’s notification access; %1$s only sees what is playing, no notifications.</string>
  <string name="vibration">Vibration</string>
  <string name="vibration_note">Plays when a double tap on %2$s runs its action. Android’s own vibration settings still apply.</string>
  <string name="twice">Double</string>
