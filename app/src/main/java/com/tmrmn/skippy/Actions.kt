@@ -6,7 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
 
-// What a double tap does. Volume is Android's own: the button isn't intercepted at all, so it has no delay. The others are
+// What a double or triple tap does. Volume, only for a double one, is Android's own: without a triple tap the button isn't
+// intercepted at all, so it has no delay. The others are
 // Android's global actions or media keys, apart from the previous app and opening one. Prefs keep the index, so new actions
 // go at the end.
 enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
@@ -22,26 +23,33 @@ enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
     OpenApp(R.string.open_app),
 }
 
-// The volume buttons; pref keeps the Action's index, vibration the Vibration's, app the preferred app's package, open that of
-// the app Open app opens.
-enum class Button(val pref:String, val key:Int, val title:Int, val default:Action) {
-    Up("up",KeyEvent.KEYCODE_VOLUME_UP,R.string.volume_up,Action.Next),
-    Down("down",KeyEvent.KEYCODE_VOLUME_DOWN,R.string.volume_down,Action.PreviousTrack);
+// The volume buttons.
+enum class Button(val key:Int, val title:Int) { Up(KeyEvent.KEYCODE_VOLUME_UP,R.string.volume_up), Down(KeyEvent.KEYCODE_VOLUME_DOWN,R.string.volume_down) }
+
+// What runs an action: a double or triple tap of a button. pref keeps the Action's index, vibration the Vibration's, app the
+// preferred app's package, open that of the app Open app opens, on whether a triple tap is used.
+enum class Trigger(val button:Button, val taps:Int, val pref:String, val default:Action) {
+    Up(Button.Up,2,"up",Action.Next), Down(Button.Down,2,"down",Action.PreviousTrack),
+    UpTriple(Button.Up,3,"upTriple",Action.PlayPause), DownTriple(Button.Down,3,"downTriple",Action.PlayPause);
 
     val vibration = pref+"Vibration"
     val app = pref+"App"
     val open = pref+"Open"
+    val on = pref+"On"
 }
-fun Context.action(b:Button) = Action.entries.getOrNull(prefs.getInt(b.pref,b.default.ordinal)) ?: b.default
+fun trigger(key:Int, taps:Int) = Trigger.entries.first { it.button.key==key && it.taps==taps }
+fun Context.action(t:Trigger) = Action.entries.getOrNull(prefs.getInt(t.pref,t.default.ordinal)) ?: t.default
+// A triple tap is off by default, as with it a double one has to wait for a third.
+fun Context.used(t:Trigger) = t.taps==2 || prefs.getBoolean(t.on,false)
 
-// The app that button's action is about, or null: the one to open, or the preferred player.
-fun Context.picked(b:Button) = if(action(b)==Action.OpenApp) prefs.getString(b.open,null)?.takeIf { packageManager.getLaunchIntentForPackage(it)!=null } else preferred(b)
+// The app that trigger's action is about, or null: the one to open, or the preferred player.
+fun Context.picked(t:Trigger) = if(action(t)==Action.OpenApp) prefs.getString(t.open,null)?.takeIf { packageManager.getLaunchIntentForPackage(it)!=null } else preferred(t)
 
 // All but the media keys (Media). A failed action does nothing.
-fun AccessibilityService.perform(b:Button) {
-    val a=action(b)
+fun AccessibilityService.perform(t:Trigger) {
+    val a=action(t)
     when {
-        a==Action.OpenApp -> picked(b)?.let { runCatching { startActivity(packageManager.getLaunchIntentForPackage(it)) } }
+        a==Action.OpenApp -> picked(t)?.let { runCatching { startActivity(packageManager.getLaunchIntentForPackage(it)) } }
         // Recents twice is Android's quick switch. The second right after the first works on Pixels (measured in Kinn).
         a==Action.PreviousApp -> {
             performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)

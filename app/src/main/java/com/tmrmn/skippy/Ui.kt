@@ -52,8 +52,16 @@ fun context():Context {
     return LocalContext.current
 }
 
-// Every screen. A button's pages carry their Button, its own first; Agree is the standalone disclosure (StepPage).
-enum class Page(val button:Button?=null) { Welcome, Settings, Up(Button.Up), Down(Button.Down), UpAction(Button.Up), DownAction(Button.Down), UpVibration(Button.Up), DownVibration(Button.Down), UpApp(Button.Up), DownApp(Button.Down), Timing, Note, Colours, Apps, Access, About, Agree }
+// Every screen. A trigger's four pages carry it and their Part; Agree is the standalone disclosure (StepPage).
+enum class Page(val trigger:Trigger?=null, val part:Part?=null) {
+    Welcome, Settings, Timing, Note, Colours, Apps, Access, About, Agree,
+    Up(Trigger.Up,Part.All), UpAction(Trigger.Up,Part.Action), UpVibration(Trigger.Up,Part.Vibration), UpApp(Trigger.Up,Part.App),
+    Down(Trigger.Down,Part.All), DownAction(Trigger.Down,Part.Action), DownVibration(Trigger.Down,Part.Vibration), DownApp(Trigger.Down,Part.App),
+    UpTriple(Trigger.UpTriple,Part.All), UpTripleAction(Trigger.UpTriple,Part.Action), UpTripleVibration(Trigger.UpTriple,Part.Vibration), UpTripleApp(Trigger.UpTriple,Part.App),
+    DownTriple(Trigger.DownTriple,Part.All), DownTripleAction(Trigger.DownTriple,Part.Action), DownTripleVibration(Trigger.DownTriple,Part.Vibration), DownTripleApp(Trigger.DownTriple,Part.App),
+}
+enum class Part { All, Action, Vibration, App }
+fun Trigger.page(part:Part=Part.All) = Page.entries.first { it.trigger==this && it.part==part }
 
 class Nav(private val stack:MutableState<List<Page>>) {
     val page get() = stack.value.last()

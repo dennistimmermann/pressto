@@ -69,10 +69,6 @@ private fun App(start:List<Page>) {
             when(page) {
                 Page.Welcome -> Onboarding()
                 Page.Settings -> Settings()
-                Page.Up,Page.Down -> ButtonPage(page.button!!)
-                Page.UpAction,Page.DownAction -> ActionPage(page.button!!)
-                Page.UpVibration,Page.DownVibration -> VibrationPage(page.button!!)
-                Page.UpApp,Page.DownApp -> PlayerPage(page.button!!)
                 Page.Timing -> TimingPage()
                 Page.Note -> NotePage()
                 Page.Colours -> ColoursPage()
@@ -80,6 +76,12 @@ private fun App(start:List<Page>) {
                 Page.Access -> PermissionPage()
                 Page.About -> AboutPage()
                 Page.Agree -> StepPage()
+                else -> page.trigger!!.let { when(page.part!!) {
+                    Part.All -> TriggerPage(it)
+                    Part.Action -> ActionPage(it)
+                    Part.Vibration -> VibrationPage(it)
+                    Part.App -> PlayerPage(it)
+                } }
             }
         } } }
     }

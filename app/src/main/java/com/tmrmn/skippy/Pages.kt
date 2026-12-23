@@ -44,10 +44,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Action, Preferred app and Vibration, Timing, Side Note with its Colours, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: each double and triple tap (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Colours, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
+val doubles = Trigger.entries.filter { it.taps==2 }
+val triples = Trigger.entries.filter { it.taps==3 }
 
 private class App(val name:String, val pkg:String, val icon:ImageBitmap)
 
@@ -75,14 +77,8 @@ fun AppsPage() {
     // Rows sit SegmentedGap apart like a Section; the items above them add their own space.
     Screen(string(R.string.off_apps),ListItemDefaults.SegmentedGap) {
         item { Note(string(R.string.apps_note)) }
-        item {
-            TextField(query,{ query=it },Modifier.fillMaxWidth().padding(vertical=12.dp),placeholder={ Text(string(R.string.search_apps)) },singleLine=true,
-                leadingIcon={ Icon(painterResource(R.drawable.ic_search),null) },
-                trailingIcon={ if(query.isNotEmpty()) IconButton({ query="" }) { Icon(painterResource(R.drawable.ic_close),string(R.string.clear_search)) } },
-                shape=RoundedCornerShape(28.dp),
-                colors=TextFieldDefaults.colors(focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent))
-        }
-        val shown = apps?.filter { it.name.contains(query.trim(),true) }
+        item { Search(query) { query=it } }
+        val shown = apps.search(query)
         when {
             shown==null -> item { Loading() }
             shown.isEmpty() -> item { Note(string(R.string.no_apps)) }
@@ -97,6 +93,15 @@ fun AppsPage() {
 }
 
 @Composable
+private fun Search(query:String, set:(String)->Unit) =
+    TextField(query,set,Modifier.fillMaxWidth().padding(vertical=12.dp),placeholder={ Text(string(R.string.search_apps)) },singleLine=true,
+        leadingIcon={ Icon(painterResource(R.drawable.ic_search),null) },
+        trailingIcon={ if(query.isNotEmpty()) IconButton({ set("") }) { Icon(painterResource(R.drawable.ic_close),string(R.string.clear_search)) } },
+        shape=RoundedCornerShape(28.dp),
+        colors=TextFieldDefaults.colors(focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent))
+private fun List<App>?.search(query:String) = this?.filter { it.name.contains(query.trim(),true) }
+
+@Composable
 private fun Loading() = Box(Modifier.fillMaxWidth().padding(24.dp),Alignment.Center) { LoadingIndicator() }
 
 private val centred = Modifier.fillMaxWidth().wrapContentWidth()
@@ -109,84 +114,95 @@ private fun Choices(options:List<Pair<Int,Int>>, selected:Int, pick:(Int)->Unit)
             supportingContent=if(summary==0) null else { { Text(string(summary)) } },colors=rowColors()) { Text(string(title)) }
     } }.toTypedArray(),modifier=Modifier.selectableGroup())
 
-// "Volume up" and "Volume down": the button's action and vibration, and the app Open app opens or a media action starts when nothing plays, each with its
-// list. Plain volume runs nothing that could vibrate.
+// A double or triple tap: its action and vibration, and the app Open app opens or a media action starts when nothing plays, each
+// with its list; a triple tap also has its switch, which disables the rest. Plain volume runs nothing that could vibrate.
 @Composable
-fun ButtonPage(b:Button) {
+fun TriggerPage(t:Trigger) {
     val c = context()
-    val action = c.action(b)
-    val vibration = c.vibration(b)
+    val on = c.used(t)
+    val action = c.action(t)
+    val vibration = c.vibration(t)
+    val triple = t.taps==3
 
-    Screen(string(b.title)) {
-        item { Press(b,centred) }
+    Screen(string(t.button.title)) {
+        item { Press(t.button,centred,t.taps) }
+        if(triple) item { MainSwitch(string(R.string.use_triple),on) { c.prefs.edit().putBoolean(t.on,it).apply() } }
         item {
             Section(null,
-                { Link(it,R.drawable.ic_touch_app,string(R.string.action),string(action.title),if(b==Button.Up) Page.UpAction else Page.DownAction) },
-                { Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration.title),if(b==Button.Up) Page.UpVibration else Page.DownVibration,action!=Action.Volume) },
+                { Link(it,R.drawable.ic_touch_app,string(R.string.action),string(action.title),t.page(Part.Action),on) },
+                { Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration.title),t.page(Part.Vibration),on && action!=Action.Volume) },
             )
         }
         if(action.media!=0 || action==Action.OpenApp) item {
-            val pkg = c.picked(b)
+            val pkg = c.picked(t)
             val app = remember(pkg) { pkg?.let { p -> c.launcherApps { it==p }.firstOrNull() } }
-            Section(null,{ Link(it,if(action==Action.OpenApp) R.drawable.ic_grid_view else R.drawable.ic_music_note,string(if(action==Action.OpenApp) R.string.app else R.string.preferred),app?.name ?: string(R.string.none),if(b==Button.Up) Page.UpApp else Page.DownApp,image=app?.icon) })
+            Section(null,{ Link(it,if(action==Action.OpenApp) R.drawable.ic_grid_view else R.drawable.ic_music_note,string(if(action==Action.OpenApp) R.string.app else R.string.preferred),app?.name ?: string(R.string.none),t.page(Part.App),on,app?.icon) })
         }
-        item { Note(string(R.string.double_note)) }
+        item { Note(string(if(triple) R.string.triple_note else R.string.double_note)) }
     }
 }
 
-// A button's "Action": what a double tap does.
+// "Action": what the double or triple tap does. Open app without an app does nothing, so it asks for one.
 @Composable
-fun ActionPage(b:Button) {
+fun ActionPage(t:Trigger) {
     val c = context()
-    val picked = c.action(b)
+    val nav = LocalNav.current
+    val picked = c.action(t)
+    val actions = Action.entries.filter { t.taps==2 || it!=Action.Volume }
 
     Screen(string(R.string.action)) {
         item {
-            Choices(Action.entries.map { it.title to if(it==Action.Volume) R.string.volume_summary else 0 },picked.ordinal) {
-                c.prefs.edit().putInt(b.pref,it).apply()
+            Choices(actions.map { it.title to if(it==Action.Volume) R.string.volume_summary else 0 },actions.indexOf(picked)) {
+                c.prefs.edit().putInt(t.pref,actions[it].ordinal).apply()
+                if(actions[it]==Action.OpenApp && c.picked(t)==null) nav.open(t.page(Part.App))
             }
         }
     }
 }
 
-// A button's "App", any that Open app can start, or its "Preferred app", the player its media action starts when nothing plays.
+// "App", any that Open app can start, with a search, or "Preferred app", the player a media action starts when nothing plays.
 @Composable
-fun PlayerPage(b:Button) {
+fun PlayerPage(t:Trigger) {
     val c = context()
-    val opens = c.action(b)==Action.OpenApp
-    val picked = c.picked(b)
+    val opens = c.action(t)==Action.OpenApp
+    val picked = c.picked(t)
     val apps by produceState<List<App>?>(null) { value = withContext(Dispatchers.IO) { if(opens) c.launcherApps() else { val players = c.players(); c.launcherApps { it in players } } } }
+    var query by rememberSaveable { mutableStateOf("") }
 
-    Screen(string(if(opens) R.string.app else R.string.preferred)) {
-        if(!opens) item { Note(string(R.string.preferred_note)) }
-        val shown = apps
-        if(shown==null) item { Loading() }
-        else item {
-            Section(null,*((if(opens) emptyList() else listOf<App?>(null))+shown).map { a -> @Composable { s:ListItemShapes ->
+    // Rows as in AppsPage.
+    Screen(string(if(opens) R.string.app else R.string.preferred),ListItemDefaults.SegmentedGap) {
+        item { if(opens) Search(query) { query=it } else Box(Modifier.padding(bottom=12.dp)) { Note(string(R.string.preferred_note)) } }
+        // None, for a player, leads the list.
+        val shown = if(opens) apps.search(query) else apps?.let { listOf<App?>(null)+it }
+        when {
+            shown==null -> item { Loading() }
+            shown.isEmpty() -> item { Note(string(R.string.no_apps)) }
+            else -> items(shown.size,{ shown[it]?.pkg ?: "" }) { i ->
+                val a = shown[i]
                 val on = a?.pkg==picked
-                SegmentedListItem(selected=on,onClick={ c.prefs.edit().putString(if(opens) b.open else b.app,a?.pkg).apply() },shapes=s,modifier=radio,leadingContent={ RadioButton(on,null,mute) },
+                SegmentedListItem(selected=on,onClick={ c.prefs.edit().putString(if(opens) t.open else t.app,a?.pkg).apply() },shapes=segment(i,shown.size),modifier=radio,leadingContent={ RadioButton(on,null,mute) },
                     supportingContent=if(a!=null) null else { { Text(string(R.string.none_summary)) } },
                     trailingContent=a?.let { { Image(it.icon,null,Modifier.size(40.dp)) } },colors=rowColors()) { Text(a?.name ?: string(R.string.none)) }
-            } }.toTypedArray(),modifier=Modifier.selectableGroup())
+            }
         }
-        if(!opens && !c.access()) item { Section(null,{ Item(it,R.drawable.ic_music_note,string(R.string.access),string(R.string.access_resume),c::openAccess) }) }
+        if(!opens && !c.access()) item { Box(Modifier.padding(top=12.dp)) { Section(null,{ Item(it,R.drawable.ic_music_note,string(R.string.access),string(R.string.access_resume),c::openAccess) }) } }
     }
 }
 
-// A button's "Vibration": each plays as it is picked.
+// "Vibration": each plays as it is picked.
 @Composable
-fun VibrationPage(b:Button) {
+fun VibrationPage(t:Trigger) {
     val c = context()
-    val picked = c.vibration(b)
+    val picked = c.vibration(t)
 
     Screen(string(R.string.vibration)) {
         item {
             Choices(Vibration.entries.map { it.title to 0 },picked.ordinal) {
-                c.prefs.edit().putInt(b.vibration,it).apply()
+                c.prefs.edit().putInt(t.vibration,it).apply()
                 c.vibrate(Vibration.entries[it])
             }
         }
-        item { Note(string(R.string.vibration_note,string(b.title))) }
+        item { Note(string(R.string.vibration_note)) }
     }
 }
 
@@ -330,7 +346,7 @@ private fun Picker(title:String, values:List<Int>, change:(Int,Int)->Unit) {
     }
 }
 
-// "Timing": the pause after changing the volume, how quickly to tap, and whether to wait for a third press.
+// "Timing": the pause after changing the volume, and how quickly to tap.
 @Composable
 fun TimingPage() {
     val c = context()
@@ -342,7 +358,6 @@ fun TimingPage() {
             Adjust(string(R.string.hold_off),pause,0..5,stringResource(R.string.seconds,pause),stringResource(R.string.seconds,0) to stringResource(R.string.seconds,5),steps=4) { c.prefs.edit().putInt("pause",it).apply() }
         }
         item { Adjust(string(R.string.gap),c.gap(),100..400,stringResource(R.string.ms,c.gap()),string(R.string.quick) to string(R.string.relaxed)) { c.prefs.edit().putInt("gap",it).apply() } }
-        item { Section(null,{ PrefSwitch(it,R.drawable.ic_touch_app,string(R.string.third),"third",c.third(),string(R.string.third_summary)) }) }
         item { Note(string(R.string.timing_note)) }
     }
 }

@@ -9,7 +9,7 @@ import android.os.VibratorManager
 private fun wave(vararg steps:Pair<Int,Int>) =
     VibrationEffect.createWaveform(LongArray(steps.size) { steps[it].first.toLong() },IntArray(steps.size) { steps[it].second },-1)
 
-// How the phone vibrates as a double tap runs its action, each button its own (Button.vibration). They differ in rhythm and swell:
+// How the phone vibrates as a double or triple tap runs its action, each its own (Trigger.vibration). They differ in rhythm and swell:
 // single buzzes of different strength feel alike. Prefs keep the index, so new ones go at the end once released.
 enum class Vibration(val title:Int, val effect:VibrationEffect?) {
     None(R.string.none,null),
@@ -31,7 +31,7 @@ enum class Vibration(val title:Int, val effect:VibrationEffect?) {
         35 to 240,100 to 0,25 to 120,85 to 0,25 to 120,70 to 0,25 to 120,60 to 0,
         35 to 255,50 to 0,25 to 130,45 to 0,25 to 130,40 to 0,25 to 130)),
 }
-fun Context.vibration(b:Button) = Vibration.entries.getOrElse(prefs.getInt(b.vibration,0)) { Vibration.None }
+fun Context.vibration(t:Trigger) = Vibration.entries.getOrElse(prefs.getInt(t.vibration,0)) { Vibration.None }
 
 // As feedback of a hardware button, so it follows Android's own vibration settings.
 fun Context.vibrate(v:Vibration) = v.effect?.let {

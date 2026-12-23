@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 
-// The main screen: sections Double tap, Behaviour, Permissions and About, under a notice while Skippy's service is off.
+// The main screen: sections Double tap, Triple tap, Behaviour, Extras, Permissions and About, under a notice while Skippy's service is off.
 @Composable
 fun Settings() {
     val c = context()
@@ -24,17 +24,20 @@ fun Settings() {
         // The switch only means something while Skippy can run; the notice above says how to fix that first.
         if(service) item { MainSwitch(string(R.string.use),c.on()) { c.prefs.edit().putBoolean("on",it).apply() } }
         item {
-            Section(string(R.string.double_tap),*Button.entries.map { b -> @Composable { s:ListItemShapes ->
-                Link(s,b.icon,string(b.title),string(c.action(b).title),Page.entries.first { it.button==b })
+            Section(string(R.string.double_tap),*doubles.map { t -> @Composable { s:ListItemShapes -> Link(s,t.button.icon,string(t.button.title),string(c.action(t).title),t.page()) } }.toTypedArray())
+        }
+        item {
+            Section(string(R.string.triple_tap),*triples.map { t -> @Composable { s:ListItemShapes ->
+                Link(s,t.button.icon,string(t.button.title),if(c.used(t)) string(c.action(t).title) else onOff(false),t.page())
             } }.toTypedArray())
         }
         item {
             Section(string(R.string.behaviour),
                 { Link(it,R.drawable.ic_timer,string(R.string.timing),string(R.string.timing_summary),Page.Timing) },
-                { Link(it,R.drawable.ic_label,string(R.string.side_note),onOff(c.sideNote()),Page.Note) },
                 { Link(it,R.drawable.ic_grid_view,string(R.string.off_apps),if(apps==0) string(R.string.none) else pluralStringResource(R.plurals.apps,apps,apps),Page.Apps) },
             )
         }
+        item { Section(string(R.string.extras),{ Link(it,R.drawable.ic_label,string(R.string.side_note),onOff(c.sideNote()),Page.Note) }) }
         item {
             Section(string(R.string.permissions),
                 { Link(it,R.drawable.ic_shield,string(R.string.accessibility),onOff(service),Page.Access) },

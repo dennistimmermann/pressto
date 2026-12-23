@@ -34,8 +34,8 @@ fun Context.openAccess() = startActivity(Intent(Settings.ACTION_NOTIFICATION_LIS
 // Side Note shows the song after a media action, once Skippy has access.
 fun Context.song() = prefs.getBoolean("song",true) && access()
 
-// The app a button's media action starts when nothing plays, or null; one no longer installed counts as none.
-fun Context.preferred(b:Button) = prefs.getString(b.app,null)?.takeIf { receiver(it)!=null }
+// The app a media action starts when nothing plays, or null; one no longer installed counts as none.
+fun Context.preferred(t:Trigger) = prefs.getString(t.app,null)?.takeIf { receiver(it)!=null }
 
 // What a player app gets media keys with while it is closed.
 private val button = Intent(Intent.ACTION_MEDIA_BUTTON)
@@ -121,7 +121,7 @@ class Media(private val c:Context, private val note:(Line)->Unit) {
         val title=text(MediaMetadata.METADATA_KEY_TITLE,MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: return null
         val artist=text(MediaMetadata.METADATA_KEY_ARTIST,MediaMetadata.METADATA_KEY_ALBUM_ARTIST,MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
         val cover=listOf(MediaMetadata.METADATA_KEY_ALBUM_ART,MediaMetadata.METADATA_KEY_ART,MediaMetadata.METADATA_KEY_DISPLAY_ICON).firstNotNullOfOrNull { m.getBitmap(it) }
-        return Line(listOfNotNull(title,artist).joinToString(" · "),playing ?: this.playing,cover,m.getLong(MediaMetadata.METADATA_KEY_DURATION)) {
+        return Line(title,artist,playing ?: this.playing,cover,m.getLong(MediaMetadata.METADATA_KEY_DURATION)) {
             val s=playbackState
             if(s==null) 0 else s.position+if(s.state==PlaybackState.STATE_PLAYING) ((SystemClock.elapsedRealtime()-s.lastPositionUpdateTime)*s.playbackSpeed).toLong() else 0
         }

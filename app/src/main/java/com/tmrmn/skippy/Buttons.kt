@@ -28,19 +28,18 @@ fun Context.offApps():Set<String> = prefs.getStringSet("offApps",null)
     ?: listOf(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA,AlarmClock.ACTION_SHOW_ALARMS)
         .flatMap { packageManager.queryIntentActivities(Intent(it),0) }.map { it.activityInfo.packageName }.toSet()
 
-// How quickly the second tap must follow, in ms, and whether a third one makes it no double (Taps).
+// How quickly the next tap must follow, in ms.
 fun Context.gap() = prefs.getInt("gap",Timing.gap)
-fun Context.third() = prefs.getBoolean("third",true)
 
 // How long the buttons stay Android's after changing the volume, in s; by default as long as its volume panel shows.
 fun Context.pause() = prefs.getInt("pause",3)
 
 // Gets the volume buttons before Android does. A button it takes never reaches Android or an app: Skippy sets the volume itself
-// once Taps knows that it was no double tap.
+// once Taps knows that it was no double or triple tap.
 class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreferenceChangeListener {
     private val handler=Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(AudioManager::class.java) }
-    private val taps=Taps(::gap,::third,::wait,::step) { key -> run(Button.entries.first { it.key==key }) }
+    private val taps=Taps(::gap,{ used(trigger(it,3)) },::wait,::step) { key,times -> run(trigger(key,times)) }
     private val note by lazy { SideNote(this) }
     private val media by lazy { Media(this) { note.show(it,true) } }
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
@@ -63,10 +62,11 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         if(e.action==KeyEvent.ACTION_UP) return taken.remove(b.key).also { if(it) taps.up(b.key,e.eventTime) }
         if(e.repeatCount>0) return b.key in taken
 
+        val plain=action(trigger(b.key,2))==Action.Volume && !used(trigger(b.key,3))
         // Ringing and calls keep Android's own buttons.
-        if(!on() || !Setup.consented(this) || action(b)==Action.Volume || app in off || SystemClock.uptimeMillis()<quiet || audio.mode!=AudioManager.MODE_NORMAL) {
+        if(!on() || !Setup.consented(this) || plain || app in off || SystemClock.uptimeMillis()<quiet || audio.mode!=AudioManager.MODE_NORMAL) {
             taps.flush()
-            if(action(b)==Action.Volume) extend()
+            if(plain) extend()
             return false
         }
         taken+=b.key
@@ -80,18 +80,20 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     }
 
     // A screenshot would show the note, and has Android's own animation.
-    private fun run(b:Button) {
-        val a=action(b)
-        vibrate(vibration(b))
-        if(sideNote() && a!=Action.Screenshot) note.show(line(b),a.media!=0 && song()) else note.hide()
+    private fun run(t:Trigger) {
+        val a=action(t)
+        if(a==Action.Volume) return step(t.button.key,t.taps)
+
+        vibrate(vibration(t))
+        if(sideNote() && a!=Action.Screenshot) note.show(line(t),a.media!=0 && song()) else note.hide()
         media.stop()
-        if(a.media!=0) media.press(a,preferred(b)) else perform(b)
+        if(a.media!=0) media.press(a,preferred(t)) else perform(t)
     }
 
     // Play / pause says which of the two it does, Open app which app.
-    private fun line(b:Button) = when(val a=action(b)) {
-        Action.PlayPause -> media.plays().let { Line(getString(if(it) R.string.play else R.string.pause),it) }
-        Action.OpenApp -> Line(picked(b)?.let { packageManager.getApplicationInfo(it,0).loadLabel(packageManager).toString() } ?: getString(a.title))
+    private fun line(t:Trigger) = when(val a=action(t)) {
+        Action.PlayPause -> media.plays().let { Line(getString(if(it) R.string.play else R.string.pause),playing=it) }
+        Action.OpenApp -> Line(picked(t)?.let { packageManager.getApplicationInfo(it,0).loadLabel(packageManager).toString() } ?: getString(a.title))
         else -> Line(getString(a.title))
     }
 
@@ -115,7 +117,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         if(!on()) taps.flush()
         // Its page shows it as it is set.
         if(key!=null && key.startsWith("sideNote")) {
-            val l=Line(getString(action(Button.Up).title))
+            val l=Line(getString(action(Trigger.Up).title))
             if(!sideNote() || key=="sideNoteLeft") note.hide()
             if(sideNote()) note.show(l)
         }

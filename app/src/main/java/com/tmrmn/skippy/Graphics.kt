@@ -55,8 +55,8 @@ private fun clock(on:Boolean):Float {
 }
 
 private const val cycle = 2.4f
-// The two presses' start, in seconds into a cycle.
-private val presses = listOf(.3f,.55f)
+// The presses' start, in seconds into a cycle.
+private val starts = listOf(.3f,.55f,.8f)
 
 // The pictures' phone from the front: its body, on top of what sits at its edges, and a screen with two cards.
 private fun DrawScope.phone(colors:ColorScheme, dark:Boolean) {
@@ -83,11 +83,12 @@ fun Noted(on:Boolean, at:Int, left:Boolean, modifier:Modifier=Modifier) {
     }
 }
 
-// A phone from the front with its volume buttons on the right edge: one button is pressed twice quickly, each press with a
+// A phone from the front with its volume buttons on the right edge: one button is pressed quickly, taps times, each press with a
 // ring, then the skip symbol shows on the screen. button: which one, or null for each in turn; still, while Android's
-// animations are off, the second press with its ring and the symbol.
+// animations are off, a press with its ring and the symbol.
 @Composable
-fun Press(button:Button?, modifier:Modifier=Modifier) {
+fun Press(button:Button?, modifier:Modifier=Modifier, taps:Int=2) {
+    val presses = starts.take(taps)
     val still = !ValueAnimator.areAnimatorsEnabled()
     val t = clock(!still)
     val s = t%cycle
@@ -95,7 +96,7 @@ fun Press(button:Button?, modifier:Modifier=Modifier) {
     fun ramp(from:Float, to:Float) = ((s-from)/(to-from)).coerceIn(0f,1f)
     val dip = if(still) 1f else presses.maxOf { ramp(it,it+.06f)*(1-ramp(it+.1f,it+.18f)) }
     val rings = if(still) listOf(.35f) else presses.map { ramp(it,it+.6f) }.filter { it>0f && it<1f }
-    val symbol = if(still) 1f else ramp(.85f,1f)*(1-ramp(2f,2.25f))
+    val symbol = if(still) 1f else ramp(presses.last()+.3f,presses.last()+.45f)*(1-ramp(2f,2.25f))
 
     Art(modifier) { colors,dark ->
         // The buttons first, so the body covers the part pushed in.

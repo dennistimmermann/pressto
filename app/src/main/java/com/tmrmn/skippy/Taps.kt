@@ -10,18 +10,18 @@ object Timing {
     const val repeat=50L   // and repeats this often
 }
 
-// Tells a quick double tap from every other way to press a volume button. Presses are held back until it's clear what they
-// are: two quick taps are a double, everything else is stepped, as often as Android would have. Judged by when the buttons
-// moved, not by when Android says so (Timing.lag). Without Android classes and without a clock, so it can be tested: wait asks
-// for due() at a time (instead of an earlier one), null for none. gap is Timing.gap as set; third: wait after a second tap, as a
-// third press would make it no double.
-class Taps(private val gap:()->Int, private val third:()->Boolean, private val wait:(Long?)->Unit, private val step:(key:Int,times:Int)->Unit, private val double:(key:Int)->Unit) {
+// Tells quick double and triple taps from every other way to press a volume button. Presses are held back until it's clear what
+// they are: two quick taps are a double, three a triple where triple says the button has one, everything else is stepped, as
+// often as Android would have. The last tap a button can have counts at once, so without a triple a double needs no wait.
+// Judged by when the buttons moved, not by when Android says so (Timing.lag). Without Android classes and without a clock, so it
+// can be tested: wait asks for due() at a time (instead of an earlier one), null for none. gap is Timing.gap as set.
+class Taps(private val gap:()->Int, private val triple:(key:Int)->Boolean, private val wait:(Long?)->Unit, private val step:(key:Int,times:Int)->Unit, private val tapped:(key:Int,times:Int)->Unit) {
     private var key=0
     private var count=0
     private var held=false
     // When the button last moved.
     private var moved=0L
-    // No double any more: presses step at once until a pause of gap.
+    // No taps any more: presses step at once until a pause of gap.
     private var through=false
 
     fun down(k:Int, at:Long) {
@@ -30,7 +30,7 @@ class Taps(private val gap:()->Int, private val third:()->Boolean, private val w
         held=true
         moved=at
         count++
-        if(!through && count<3) return wait(at+Timing.tap+Timing.lag)
+        if(!through) return wait(at+Timing.tap+Timing.lag)
 
         pass()
         wait(at+Timing.hold)
@@ -42,7 +42,7 @@ class Taps(private val gap:()->Int, private val third:()->Boolean, private val w
         if(!through && at-moved>Timing.tap) pass()
         held=false
         moved=at
-        if(count==2 && !through && !third()) return due(at,true)
+        if(!through && count>=if(triple(k)) 3 else 2) return due(at,true)
         wait(at+gap()+Timing.lag)
     }
 
@@ -56,7 +56,7 @@ class Taps(private val gap:()->Int, private val third:()->Boolean, private val w
         val taps=if(through) 0 else count
         val released=!held
         reset()
-        if(taps==2 && released) double(k) else if(taps>0) step(k,taps)
+        if(taps in 2..3 && released) tapped(k,taps) else if(taps>0) step(k,taps)
     }
 
     // Forgets the presses so far, stepping those still held back.
