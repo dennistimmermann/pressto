@@ -27,7 +27,12 @@ import android.view.animation.OvershootInterpolator
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.withTranslation
 import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 // Side Note's switch and its height: the middle's distance from the top of the upright screen, in % (its page has both).
 fun Context.sideNote() = prefs.getBoolean("sideNote",true)
@@ -37,9 +42,9 @@ val sideNoteRange = 10..90
 // Which side of the upright phone it is on; Android doesn't tell that of the buttons either. Flipped, its text reads the other way.
 fun Context.sideNoteLeft() = prefs.getBoolean("sideNoteLeft",false)
 fun Context.sideNoteFlip() = prefs.getBoolean("sideNoteFlip",false)
-// How round its corners are, in %, and how long it stays, in s.
-fun Context.sideNoteCorners() = prefs.getInt("sideNoteCorners",90)
-fun Context.sideNoteStay() = prefs.getInt("sideNoteStay",2)
+// Its corners' radius in dp, and how long it stays in ms.
+fun Context.sideNoteRadius() = prefs.getInt("sideNoteRadius",18)
+fun Context.sideNoteTime() = prefs.getInt("sideNoteTime",2000)
 
 // What Side Note shows: an action's name, or a song with its artist. playing: ▶ or ⏸, null for none; position in ms, read as it is drawn.
 class Line(val title:String, val artist:String?=null, val playing:Boolean?=null, val cover:Bitmap?=null, val length:Long=0, val position:()->Long={ 0 }) {
@@ -53,12 +58,10 @@ class SideNote(c:Context): View(c) {
     private companion object {
         const val depth=36f     // how far it comes out
         const val deeper=46f    // as depth, for a song
-        const val flare=15f     // the corners flowing into the bezel, at their roundest
-        const val round=21f     // its own corners, as well; both fit in depth
-        const val pad=8f        // beside the text, between the corners
+        const val pad=10f       // between the curve at its ends and what it shows
+        const val clear=9f      // how close to its outer edge that gets
         const val font=15f      // the text, in sp
         const val small=12f     // the artist
-        const val inset=12f     // as pad, but from the note's end, for a song: its corners are clear of the cover
         const val out=350L
         const val back=200L
         const val blend=100L    // fading its text out or in
@@ -80,7 +83,7 @@ class SideNote(c:Context): View(c) {
     private val bold=Typeface.create(face,600,false)
     // As scale, for what grows with a large font: a song's depth, its cover, and play or pause.
     private val tall get()=scale*maxOf(1f,resources.configuration.fontScale)
-    private val curve get()=context.sideNoteCorners()/100f
+    private val radius get()=context.sideNoteRadius()*scale
     private val ground=Paint(Paint.ANTI_ALIAS_FLAG)
     private val ink=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { typeface=face }
     private val shine=Paint(Paint.ANTI_ALIAS_FLAG)
@@ -142,7 +145,7 @@ class SideNote(c:Context): View(c) {
         // Its pages may have moved, turned or coloured it.
         invalidate()
         removeCallbacks(leave)
-        postDelayed(leave,context.sideNoteStay()*1000L)
+        postDelayed(leave,context.sideNoteTime().toLong())
     }
 
     private fun resize() {
@@ -173,11 +176,14 @@ class SideNote(c:Context): View(c) {
         val artist=cut(line.artist.orEmpty(),true)
         // Of the longer of the two.
         val wide=maxOf(measure(title,false),measure(artist,true))
-        val start=((flare+if(line.song) 0f else round)*curve+if(line.song) inset else pad)*scale
+        val depth=if(line.song) deeper*tall else SideNote.depth*scale
         // Play or pause has its own place without a cover to sit on.
         val apart=line.playing!=null && line.cover==null
-        val length=2*start+(if(line.cover!=null) picture*tall+gap*scale else 0f)+(if(apart) symbol*tall+gap*scale else 0f)+wide
-        val depth=if(line.song) deeper*tall else SideNote.depth*scale
+        private val inner=(if(line.cover!=null) picture*tall+gap*scale else 0f)+(if(apart) symbol*tall+gap*scale else 0f)+wide
+        private val bend=Bend(radius,depth)
+        // Long enough for its curves, however short the text.
+        val length=maxOf(inner+2*(bend.at(clear*scale)+pad*scale),4*bend.reach)
+        val start=(length-inner)/2
 
         // The pen for the title or, below it, the artist.
         fun pen(second:Boolean) = ink.apply {
@@ -228,7 +234,7 @@ class SideNote(c:Context): View(c) {
         val low=deep*shown.coerceAtLeast(0f)
         // It widens as it comes out.
         path.rewind()
-        path.bulge(size,size*min(1f,.5f+.5f*shown),low,flare*curve*scale,round*curve*scale)
+        path.bulge(size,size*min(1f,.5f+.5f*shown),low,radius)
         canvas.drawPath(path,ground)
 
         canvas.clipPath(path)
@@ -282,7 +288,7 @@ class SideNote(c:Context): View(c) {
     private fun Canvas.progress(top:Float, bottom:Float, back:Boolean) {
         val line=content.line
         // Its ends are cut by the note's corners.
-        val from=(flare+round/2)*curve*scale
+        val from=Bend(radius,deep).at((bottom-top)/2)
         val part=from+(size-2*from)*line.position().coerceIn(0,line.length)/line.length
         ink.alpha=(255*alpha).toInt()*30/100
         drawRect(0f,top,size,bottom,ink)
@@ -307,23 +313,30 @@ class SideNote(c:Context): View(c) {
     }
 }
 
-private const val circle=.5523f // a quarter circle as a cubic curve
+// One end of the bulge: an arc that leaves the bezel and one that turns into the outer edge, both of this radius. With room they
+// are quarter circles with a straight line between; else each turns only as far as fits, and they meet on a slant.
+private class Bend(val radius:Float, val deep:Float) {
+    val turn=acos((1-deep/(2*maxOf(radius,.01f))).coerceAtLeast(0f))
+    // How far along the bezel each arc goes.
+    val reach=radius*sin(turn)
+    // Where the outer arc is, from the bulge's end, this far from the outer edge.
+    fun at(off:Float) = 2*reach-sqrt(radius*radius-(radius-min(off,radius*(1-cos(turn)))).pow(2))
+}
 
-// A bulge deep into the screen from a bezel at the top, wide of full across and centred: flare is the radius of the corners that
-// flow into the bezel, round that of its own. While shallow both share the depth; both 0 is a square.
-fun Path.bulge(full:Float, wide:Float, deep:Float, flare:Float, round:Float) {
-    val share=min(1f,deep/maxOf(1f,flare+round))
-    val a=flare*share
-    val b=round*share
-    val start=(full-wide)/2
-    val end=full-start
+// A bulge deep into the screen from a bezel at the top, wide of full across and centred, with corners of radius (Bend).
+fun Path.bulge(full:Float, wide:Float, deep:Float, radius:Float) {
+    val bend=Bend(radius,deep)
+    val turn=Math.toDegrees(bend.turn.toDouble()).toFloat()
+    val r=radius
+    val across=maxOf(wide,4*bend.reach)
+    val start=(full-across)/2
+    val end=start+across
+    fun arc(x:Float, y:Float, from:Float, by:Float) = arcTo(x-r,y-r,x+r,y+r,from,by,false)
+
     moveTo(start,0f)
-    cubicTo(start+circle*a,0f,start+a,a-circle*a,start+a,a)
-    lineTo(start+a,deep-b)
-    cubicTo(start+a,deep-b+circle*b,start+a+b-circle*b,deep,start+a+b,deep)
-    lineTo(end-a-b,deep)
-    cubicTo(end-a-b+circle*b,deep,end-a,deep-b+circle*b,end-a,deep-b)
-    lineTo(end-a,a)
-    cubicTo(end-a,a-circle*a,end-circle*a,0f,end,0f)
+    arc(start,r,270f,turn)
+    arc(start+2*bend.reach,deep-r,90+turn,-turn)
+    arc(end-2*bend.reach,deep-r,90f,-turn)
+    arc(end,r,270-turn,turn)
     close()
 }

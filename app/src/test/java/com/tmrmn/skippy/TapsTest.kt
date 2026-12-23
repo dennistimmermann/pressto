@@ -9,9 +9,9 @@ class TapsTest {
     private var now=0L
     private var due:Long?=null
     private var gap=200
-    private var triple=true
+    private var uses=setOf(2,3)
     private val log=mutableListOf<String>()
-    private val taps:Taps=Taps({ gap },{ triple },{ due=it },{ k,n -> repeat(n) { log+=if(k==up) "+" else "-" } },{ k,n -> log+=(if(k==up) "UP" else "DOWN")+if(n==3) "3" else "" })
+    private val taps:Taps=Taps({ gap },{ _,n -> n in uses },{ due=it },{ k,n -> repeat(n) { log+=if(k==up) "+" else "-" } },{ k,n -> log+=(if(k==up) "UP" else "DOWN")+when(n) { 3 -> "3"; 1 -> "L"; else -> "" } })
 
     // Buttons as they move, and Android passing them on: presses 160 ms late, releases at once but never before their press.
     private var moved=0L
@@ -48,8 +48,18 @@ class TapsTest {
     @Test fun doubleThenOther() { press(); press(); press(down); expect("UP-") }
     @Test fun bothHeld() { taps.down(up,0); taps.down(down,50); taps.up(up,100); taps.up(down,150); moved=150; expect("+-") }
     @Test fun widerGap() { gap=300; press(pause=290); press(pause=310); press(); expect("UP+") }
-    @Test fun atOnce() { triple=false; press(); press(); assertEquals("UP",log.joinToString("")); assertEquals(null,due); press(); expect("UP+") }
-    @Test fun atOnceTwice() { triple=false; repeat(4) { press() }; expect("UPUP") }
-    @Test fun atOnceOthers() { triple=false; press(); press(held=210); expect("++") }
+    @Test fun atOnce() { uses=setOf(2); press(); press(); assertEquals("UP",log.joinToString("")); assertEquals(null,due); press(); expect("UP+") }
+    @Test fun atOnceTwice() { uses=setOf(2); repeat(4) { press() }; expect("UPUP") }
+    @Test fun atOnceOthers() { uses=setOf(2); press(); press(held=210); expect("++") }
+    @Test fun long() { uses=setOf(1,2,3); press(held=500); expect("UPL") }
+    @Test fun longThenTap() { uses=setOf(1,2); press(held=900); press(); expect("UPL+") }
+    @Test fun tooShortForLong() { uses=setOf(1,2); press(held=300); expect("+") }
+    // Its release is passed on before due() ran.
+    @Test fun longReleasedFirst() { uses=setOf(1,2); taps.down(up,0); taps.up(up,410); moved=410; expect("UPL") }
+    @Test fun longOnly() { uses=setOf(1); press(); assertEquals("+",log.joinToString("")); press(); press(held=500); expect("++UPL") }
+    @Test fun doubleBesideLong() { uses=setOf(1,2); press(); press(); expect("UP") }
+    @Test fun tapThenHoldBesideLong() { uses=setOf(1,2); press(); press(held=390); expect("++") }
+    @Test fun tripleOnly() { uses=setOf(3); press(); press(); press(); expect("UP3") }
+    @Test fun doubleOfTripleOnly() { uses=setOf(3); press(); press(); expect("++") }
     @Test fun flushed() { press(); press(); taps.flush(); expect("++") }
 }

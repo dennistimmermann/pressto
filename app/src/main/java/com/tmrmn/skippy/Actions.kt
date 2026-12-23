@@ -6,12 +6,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
 
-// What a double or triple tap does. Volume, only for a double one, is Android's own: without a triple tap the button isn't
-// intercepted at all, so it has no delay. The others are
-// Android's global actions or media keys, apart from the previous app and opening one. Prefs keep the index, so new actions
-// go at the end.
+// What a double tap, triple tap or long press does: Android's global actions or media keys, apart from the previous app and
+// opening one. Prefs keep the index, so new actions go at the end once released.
 enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
-    Volume(R.string.volume_action),
     PlayPause(R.string.play_pause,media=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE),
     Next(R.string.next_track,media=KeyEvent.KEYCODE_MEDIA_NEXT),
     PreviousTrack(R.string.previous_track,media=KeyEvent.KEYCODE_MEDIA_PREVIOUS),
@@ -26,11 +23,12 @@ enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
 // The volume buttons.
 enum class Button(val key:Int, val title:Int) { Up(KeyEvent.KEYCODE_VOLUME_UP,R.string.volume_up), Down(KeyEvent.KEYCODE_VOLUME_DOWN,R.string.volume_down) }
 
-// What runs an action: a double or triple tap of a button. pref keeps the Action's index, vibration the Vibration's, app the
-// preferred app's package, open that of the app Open app opens, on whether a triple tap is used.
+// What runs an action: a button pressed twice, three times, or once and held (taps 1). pref keeps the Action's index, vibration
+// the Vibration's, app the preferred app's package, open that of the app Open app opens, on whether it is used.
 enum class Trigger(val button:Button, val taps:Int, val pref:String, val default:Action) {
     Up(Button.Up,2,"up",Action.Next), Down(Button.Down,2,"down",Action.PreviousTrack),
-    UpTriple(Button.Up,3,"upTriple",Action.PlayPause), DownTriple(Button.Down,3,"downTriple",Action.PlayPause);
+    UpTriple(Button.Up,3,"upTriple",Action.PlayPause), DownTriple(Button.Down,3,"downTriple",Action.PlayPause),
+    UpLong(Button.Up,1,"upLong",Action.PlayPause), DownLong(Button.Down,1,"downLong",Action.PlayPause);
 
     val vibration = pref+"Vibration"
     val app = pref+"App"
@@ -39,8 +37,8 @@ enum class Trigger(val button:Button, val taps:Int, val pref:String, val default
 }
 fun trigger(key:Int, taps:Int) = Trigger.entries.first { it.button.key==key && it.taps==taps }
 fun Context.action(t:Trigger) = Action.entries.getOrNull(prefs.getInt(t.pref,t.default.ordinal)) ?: t.default
-// A triple tap is off by default, as with it a double one has to wait for a third.
-fun Context.used(t:Trigger) = t.taps==2 || prefs.getBoolean(t.on,false)
+// Only double taps are on by default: a triple tap delays the double one, and a long press takes the place of changing the volume.
+fun Context.used(t:Trigger) = prefs.getBoolean(t.on,t.taps==2)
 
 // The app that trigger's action is about, or null: the one to open, or the preferred player.
 fun Context.picked(t:Trigger) = if(action(t)==Action.OpenApp) prefs.getString(t.open,null)?.takeIf { packageManager.getLaunchIntentForPackage(it)!=null } else preferred(t)

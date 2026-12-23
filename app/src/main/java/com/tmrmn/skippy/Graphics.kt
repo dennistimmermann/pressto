@@ -72,18 +72,20 @@ private fun DrawScope.phone(colors:ColorScheme, dark:Boolean) {
 @Composable
 fun Noted(on:Boolean, at:Int, left:Boolean, modifier:Modifier=Modifier) {
     val out by animateFloatAsState(if(on) 1f else 0f)
+    // As deep as the real one is at 36 dp.
+    val radius = context().sideNoteRadius()*19/36f
     val (ground,ink) = context().colours(isSystemInDarkTheme()).let { (g,i) -> Color(g) to Color(i) }
     Art(modifier) { colors,dark ->
         phone(colors,dark)
         // As the note on a real screen: drawn from a bezel at the top, turned to its edge.
         translate(if(left) 106f else 194f,44+212*at/100f+if(left) 30 else -30) { rotate(if(left) -90f else 90f,Offset.Zero) {
-            drawPath(Path().apply { asAndroidPath().bulge(60f,60f,19*out,7f,9f) },ground)
+            drawPath(Path().apply { asAndroidPath().bulge(60f,60f,19*out,radius) },ground)
             drawRoundRect(ink.copy(out),Offset(20f,8f),Size(20f,3f),CornerRadius(1.5f))
         } }
     }
 }
 
-// A phone from the front with its volume buttons on the right edge: one button is pressed quickly, taps times, each press with a
+// A phone from the front with its volume buttons on the right edge: one button is pressed quickly, taps times, or once and held (taps 1), each press with a
 // ring, then the skip symbol shows on the screen. button: which one, or null for each in turn; still, while Android's
 // animations are off, a press with its ring and the symbol.
 @Composable
@@ -94,9 +96,9 @@ fun Press(button:Button?, modifier:Modifier=Modifier, taps:Int=2) {
     val s = t%cycle
     val pressed = button ?: Button.entries[(t/cycle).toInt()%2]
     fun ramp(from:Float, to:Float) = ((s-from)/(to-from)).coerceIn(0f,1f)
-    val dip = if(still) 1f else presses.maxOf { ramp(it,it+.06f)*(1-ramp(it+.1f,it+.18f)) }
+    val dip = if(still) 1f else presses.maxOf { val up=it+if(taps==1) .8f else .1f; ramp(it,it+.06f)*(1-ramp(up,up+.08f)) }
     val rings = if(still) listOf(.35f) else presses.map { ramp(it,it+.6f) }.filter { it>0f && it<1f }
-    val symbol = if(still) 1f else ramp(presses.last()+.3f,presses.last()+.45f)*(1-ramp(2f,2.25f))
+    val symbol = if(still) 1f else (presses.last()+if(taps==1) .5f else .3f).let { ramp(it,it+.15f) }*(1-ramp(2f,2.25f))
 
     Art(modifier) { colors,dark ->
         // The buttons first, so the body covers the part pushed in.

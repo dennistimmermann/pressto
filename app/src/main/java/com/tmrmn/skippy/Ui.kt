@@ -52,13 +52,15 @@ fun context():Context {
     return LocalContext.current
 }
 
-// Every screen. A trigger's four pages carry it and their Part; Agree is the standalone disclosure (StepPage).
+// Every screen. The note's have it out (Main), a trigger's four carry it and their Part; Agree is the standalone disclosure (StepPage).
 enum class Page(val trigger:Trigger?=null, val part:Part?=null) {
-    Welcome, Settings, Timing, Note, Colours, Apps, Access, About, Agree,
+    Welcome, Settings, Timing, Note, Place, Look, Time, Apps, Access, About, Agree,
     Up(Trigger.Up,Part.All), UpAction(Trigger.Up,Part.Action), UpVibration(Trigger.Up,Part.Vibration), UpApp(Trigger.Up,Part.App),
     Down(Trigger.Down,Part.All), DownAction(Trigger.Down,Part.Action), DownVibration(Trigger.Down,Part.Vibration), DownApp(Trigger.Down,Part.App),
     UpTriple(Trigger.UpTriple,Part.All), UpTripleAction(Trigger.UpTriple,Part.Action), UpTripleVibration(Trigger.UpTriple,Part.Vibration), UpTripleApp(Trigger.UpTriple,Part.App),
     DownTriple(Trigger.DownTriple,Part.All), DownTripleAction(Trigger.DownTriple,Part.Action), DownTripleVibration(Trigger.DownTriple,Part.Vibration), DownTripleApp(Trigger.DownTriple,Part.App),
+    UpLong(Trigger.UpLong,Part.All), UpLongAction(Trigger.UpLong,Part.Action), UpLongVibration(Trigger.UpLong,Part.Vibration), UpLongApp(Trigger.UpLong,Part.App),
+    DownLong(Trigger.DownLong,Part.All), DownLongAction(Trigger.DownLong,Part.Action), DownLongVibration(Trigger.DownLong,Part.Vibration), DownLongApp(Trigger.DownLong,Part.App),
 }
 enum class Part { All, Action, Vibration, App }
 fun Trigger.page(part:Part=Part.All) = Page.entries.first { it.trigger==this && it.part==part }

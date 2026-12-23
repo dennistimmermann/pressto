@@ -40,11 +40,11 @@ var staged=false
 private var stage:(()->Unit)?=null
 
 // Gets the volume buttons before Android does. A button it takes never reaches Android or an app: Skippy sets the volume itself
-// once Taps knows that it was no double or triple tap.
+// once Taps knows that it was nothing that runs an action.
 class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreferenceChangeListener {
     private val handler=Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(AudioManager::class.java) }
-    private val taps=Taps(::gap,{ used(trigger(it,3)) },::wait,::step) { key,times -> run(trigger(key,times)) }
+    private val taps=Taps(::gap,{ key,times -> used(trigger(key,times)) },::wait,::step) { key,times -> run(trigger(key,times)) }
     private val note by lazy { SideNote(this) }
     private val media by lazy { Media(this) { note.show(it) } }
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
@@ -69,7 +69,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         if(e.action==KeyEvent.ACTION_UP) return taken.remove(b.key).also { if(it) taps.up(b.key,e.eventTime) }
         if(e.repeatCount>0) return b.key in taken
 
-        val plain=action(trigger(b.key,2))==Action.Volume && !used(trigger(b.key,3))
+        val plain=Trigger.entries.none { it.button==b && used(it) }
         // Ringing and calls keep Android's own buttons.
         if(!on() || !Setup.consented(this) || plain || app in off || SystemClock.uptimeMillis()<quiet || audio.mode!=AudioManager.MODE_NORMAL) {
             taps.flush()
@@ -89,8 +89,6 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     // A screenshot would show the note, and has Android's own animation.
     private fun run(t:Trigger) {
         val a=action(t)
-        if(a==Action.Volume) return step(t.button.key,t.taps)
-
         vibrate(vibration(t))
         if(sideNote() && a!=Action.Screenshot) note.show(line(t)) else note.hide()
         media.stop()

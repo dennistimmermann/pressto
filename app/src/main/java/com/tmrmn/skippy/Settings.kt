@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 
-// The main screen: sections Double tap, Triple tap, Behaviour, Extras, Permissions and About, under a notice while Skippy's service is off.
+// The main screen: sections Double tap, Triple tap, Long press, Behaviour, Extras, Permissions and About, under a notice while Skippy's service is off.
 @Composable
 fun Settings() {
     val c = context()
@@ -23,11 +23,8 @@ fun Settings() {
         }
         // The switch only means something while Skippy can run; the notice above says how to fix that first.
         if(service) item { MainSwitch(string(R.string.use),c.on()) { c.turn(it) } }
-        item {
-            Section(string(R.string.double_tap),*doubles.map { t -> @Composable { s:ListItemShapes -> Link(s,t.button.icon,string(t.button.title),string(c.action(t).title),t.page()) } }.toTypedArray())
-        }
-        item {
-            Section(string(R.string.triple_tap),*triples.map { t -> @Composable { s:ListItemShapes ->
+        for((title,triggers) in listOf(R.string.double_tap to doubles,R.string.triple_tap to triples,R.string.long_press to longs)) item {
+            Section(string(title),*triggers.map { t -> @Composable { s:ListItemShapes ->
                 Link(s,t.button.icon,string(t.button.title),if(c.used(t)) string(c.action(t).title) else onOff(false),t.page())
             } }.toTypedArray())
         }

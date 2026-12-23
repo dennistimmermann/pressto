@@ -44,12 +44,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: each double and triple tap (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Colours, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Position, Look and Time on screen, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
 val doubles = Trigger.entries.filter { it.taps==2 }
 val triples = Trigger.entries.filter { it.taps==3 }
+val longs = Trigger.entries.filter { it.taps==1 }
 
 private class App(val name:String, val pkg:String, val icon:ImageBitmap)
 
@@ -114,23 +115,27 @@ private fun Choices(options:List<Pair<Int,Int>>, selected:Int, pick:(Int)->Unit)
             supportingContent=if(summary==0) null else { { Text(string(summary)) } },colors=rowColors()) { Text(string(title)) }
     } }.toTypedArray(),modifier=Modifier.selectableGroup())
 
-// A double or triple tap: its action and vibration, and the app Open app opens or a media action starts when nothing plays, each
-// with its list; a triple tap also has its switch, which disables the rest. Plain volume runs nothing that could vibrate.
+// A double tap, triple tap or long press: its switch, which disables the rest, its action and vibration, and the app Open app opens or a media action starts when nothing plays, each
+// with its list.
 @Composable
 fun TriggerPage(t:Trigger) {
     val c = context()
     val on = c.used(t)
     val action = c.action(t)
     val vibration = c.vibration(t)
-    val triple = t.taps==3
+    val (use,note) = when(t.taps) {
+        2 -> R.string.use_double to R.string.double_note
+        3 -> R.string.use_triple to R.string.triple_note
+        else -> R.string.use_long to R.string.long_note
+    }
 
     Screen(string(t.button.title)) {
         item { Press(t.button,centred,t.taps) }
-        if(triple) item { MainSwitch(string(R.string.use_triple),on) { c.prefs.edit().putBoolean(t.on,it).apply() } }
+        item { MainSwitch(string(use),on) { c.prefs.edit().putBoolean(t.on,it).apply() } }
         item {
             Section(null,
                 { Link(it,R.drawable.ic_touch_app,string(R.string.action),string(action.title),t.page(Part.Action),on) },
-                { Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration.title),t.page(Part.Vibration),on && action!=Action.Volume) },
+                { Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration.title),t.page(Part.Vibration),on) },
             )
         }
         if(action.media!=0 || action==Action.OpenApp) item {
@@ -138,23 +143,22 @@ fun TriggerPage(t:Trigger) {
             val app = remember(pkg) { pkg?.let { p -> c.launcherApps { it==p }.firstOrNull() } }
             Section(null,{ Link(it,if(action==Action.OpenApp) R.drawable.ic_grid_view else R.drawable.ic_music_note,string(if(action==Action.OpenApp) R.string.app else R.string.preferred),app?.name ?: string(R.string.none),t.page(Part.App),on,app?.icon) })
         }
-        item { Note(string(if(triple) R.string.triple_note else R.string.double_note)) }
+        item { Note(string(note)) }
     }
 }
 
-// "Action": what the double or triple tap does. Open app without an app does nothing, so it asks for one.
+// "Action": what the trigger does. Open app without an app does nothing, so it asks for one.
 @Composable
 fun ActionPage(t:Trigger) {
     val c = context()
     val nav = LocalNav.current
     val picked = c.action(t)
-    val actions = Action.entries.filter { t.taps==2 || it!=Action.Volume }
 
     Screen(string(R.string.action)) {
         item {
-            Choices(actions.map { it.title to if(it==Action.Volume) R.string.volume_summary else 0 },actions.indexOf(picked)) {
-                c.prefs.edit().putInt(t.pref,actions[it].ordinal).apply()
-                if(actions[it]==Action.OpenApp && c.picked(t)==null) nav.open(t.page(Part.App))
+            Choices(Action.entries.map { it.title to 0 },picked.ordinal) {
+                c.prefs.edit().putInt(t.pref,it).apply()
+                if(Action.entries[it]==Action.OpenApp && c.picked(t)==null) nav.open(t.page(Part.App))
             }
         }
     }
@@ -206,38 +210,26 @@ fun VibrationPage(t:Trigger) {
     }
 }
 
-// "Side Note": its switch and looks, disabled while off; the real note stays out while it is open (ButtonService).
+// "Side Note": its switch, a page each for where it is, how it looks and how long it stays, all disabled while off, and media
+// information. The real note stays out while these pages are open (ButtonService).
 @Composable
 fun NotePage() {
     val c = context()
     val on = c.sideNote()
-    val at = c.sideNoteAt()
-    val left = c.sideNoteLeft()
+    val song = c.song()
 
     Screen(string(R.string.side_note)) {
-        item { Noted(on,at,left,centred) }
+        item { Noted(on,c.sideNoteAt(),c.sideNoteLeft(),centred) }
         item { MainSwitch(string(R.string.use_side_note),on) { c.prefs.edit().putBoolean("sideNote",it).apply() } }
-        // Its side, as Kinn's light and dark.
         item {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(R.string.left,R.string.right).forEachIndexed { i,title ->
-                    SegmentedButton(left==(i==0),{ c.prefs.edit().putBoolean("sideNoteLeft",i==0).apply() },SegmentedButtonDefaults.itemShape(i,2),enabled=on) { Text(string(title)) }
-                }
-            }
-        }
-        item { Section(null,{ Link(it,R.drawable.ic_palette,string(R.string.colours),string(colourings.getOrElse(c.prefs.getInt("sideNoteColours",0)) { colourings[0] }),Page.Colours,on) }) }
-        item { Adjust(string(R.string.position),at,sideNoteRange,stringResource(R.string.percent,at),string(R.string.top) to string(R.string.bottom),enabled=on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
-        item {
-            val corners = c.sideNoteCorners()
-            Adjust(string(R.string.corners),corners,0..100,stringResource(R.string.percent,corners),string(R.string.square) to string(R.string.round),enabled=on) { c.prefs.edit().putInt("sideNoteCorners",it).apply() }
+            Section(null,
+                { Link(it,R.drawable.ic_mobile,string(R.string.position),stringResource(R.string.place,string(if(c.sideNoteLeft()) R.string.left else R.string.right),c.sideNoteAt()),Page.Place,on) },
+                { Link(it,R.drawable.ic_palette,string(R.string.look),stringResource(R.string.look_summary,string(colourings.getOrElse(c.prefs.getInt("sideNoteColours",0)) { colourings[0] }),c.sideNoteRadius()),Page.Look,on) },
+                { Link(it,R.drawable.ic_timer,string(R.string.stay),stringResource(R.string.tenths,c.sideNoteTime()/1000f),Page.Time,on) },
+            )
         }
         item {
-            val stay = c.sideNoteStay()
-            Adjust(string(R.string.stay),stay,1..10,stringResource(R.string.seconds,stay),stringResource(R.string.seconds,1) to stringResource(R.string.seconds,10),enabled=on,steps=8) { c.prefs.edit().putInt("sideNoteStay",it).apply() }
-        }
-        item {
-            val song = c.song()
-            Section(null,{ PrefSwitch(it,R.drawable.ic_text_rotate_vertical,string(R.string.flip),"sideNoteFlip",c.sideNoteFlip(),enabled=on) },{ SwitchRow(it,R.drawable.ic_music_note,string(R.string.song),song,string(R.string.song_summary),on) { v ->
+            Section(null,{ SwitchRow(it,R.drawable.ic_music_note,string(R.string.song),song,string(R.string.song_summary),on) { v ->
                 c.prefs.edit().putBoolean("song",v).apply()
                 if(v && !c.access()) c.openAccess()
             } })
@@ -246,15 +238,47 @@ fun NotePage() {
     }
 }
 
-// The answers to "Colours" (pref "sideNoteColours", see colours()).
-private val colourings = listOf(R.string.standard,R.string.wallpaper_colours,R.string.custom)
+// Options side by side, as Kinn's light and dark.
+@Composable
+private fun Segments(options:List<Int>, selected:Int, pick:(Int)->Unit) = SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+    options.forEachIndexed { i,title -> SegmentedButton(i==selected,{ pick(i) },SegmentedButtonDefaults.itemShape(i,options.size)) { Text(string(title)) } }
+}
+
+// Side Note's "Position": its side and height.
+@Composable
+fun PlacePage() {
+    val c = context()
+    val at = c.sideNoteAt()
+    val left = c.sideNoteLeft()
+
+    Screen(string(R.string.position)) {
+        item { Noted(true,at,left,centred) }
+        item { Segments(listOf(R.string.left,R.string.right),if(left) 0 else 1) { c.prefs.edit().putBoolean("sideNoteLeft",it==0).apply() } }
+        item { Adjust(string(R.string.height),at,sideNoteRange,stringResource(R.string.percent,at),string(R.string.top) to string(R.string.bottom)) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
+    }
+}
+
+// Side Note's "Time on screen", in tenths of a second.
+@Composable
+fun TimePage() {
+    val c = context()
+    val time = c.sideNoteTime()
+
+    Screen(string(R.string.stay)) {
+        item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
+        item { Adjust(string(R.string.stay),time/100,10..50,stringResource(R.string.tenths,time/1000f),stringResource(R.string.seconds,1) to stringResource(R.string.seconds,5)) { c.prefs.edit().putInt("sideNoteTime",it*100).apply() } }
+    }
+}
+
+// The answers to its colours (pref "sideNoteColours", see colours()).
+private val colourings = listOf(R.string.standard,R.string.wallpaper,R.string.custom)
 // The answers to the swatches' mode, in the order shown, as pref "sideNoteMode" values (see swatchDark()).
 private val swatchModes = listOf(R.string.light to 1,R.string.dark to 2,R.string.system to 0)
 
-// "Colours" (see colours()): white on black, the wallpaper colours' swatches in light, dark or the system's mode, or a custom
-// ground and ink; the real note shows as they change (ButtonService).
+// Side Note's "Look": white on black, the wallpaper colours' swatches in light, dark or the system's mode, or a custom ground and
+// ink; its corners, and which way its text reads.
 @Composable
-fun ColoursPage() {
+fun LookPage() {
     val c = context()
     val prefs = c.prefs
     val mode = prefs.getInt("sideNoteColours",0)
@@ -262,12 +286,13 @@ fun ColoursPage() {
     val swatches = c.swatches(c.swatchDark(isSystemInDarkTheme()))
     val seed = prefs.getInt("sideNoteSeed",0).takeIf { it in swatches.indices } ?: 0
     val values = parts.map { (key) -> hsl.map { prefs.getInt(key+it,0) } }
+    val radius = c.sideNoteRadius()
 
-    Screen(string(R.string.colours)) {
+    Screen(string(R.string.look)) {
         item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
         item {
-            Choices(colourings.map { it to 0 },mode) {
-                if(it==mode) return@Choices
+            Segments(colourings,mode) {
+                if(it==mode) return@Segments
                 val e = prefs.edit().putInt("sideNoteColours",it)
                 // The first Custom starts from the colours shown now; after that it keeps its own, also while unused.
                 if(it==2 && !prefs.contains(parts[0].first+hsl[0])) c.colours().toList().forEachIndexed { i,colour ->
@@ -277,19 +302,14 @@ fun ColoursPage() {
                 e.apply()
             }
         }
-        if(mode==1) item {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                swatchModes.forEachIndexed { i,(title,value) ->
-                    SegmentedButton(value==swatchMode,{ prefs.edit().putInt("sideNoteMode",value).apply() },
-                        SegmentedButtonDefaults.itemShape(i,swatchModes.size)) { Text(string(title)) }
-                }
-            }
-        }
+        if(mode==1) item { Segments(swatchModes.map { it.first },swatchModes.indexOfFirst { it.second==swatchMode }) { prefs.edit().putInt("sideNoteMode",swatchModes[it].second).apply() } }
         if(mode==1) item { Swatches(swatches.map { it.shown.map(::Color) },seed) { prefs.edit().putInt("sideNoteSeed",it).apply() } }
         if(mode==1) item { Note(string(R.string.colours_note)) }
         if(mode==2) parts.forEachIndexed { i,(key,title) ->
             item { Picker(string(title),values[i]) { j,v -> prefs.edit().putInt(key+hsl[j],v).apply() } }
         }
+        item { Adjust(string(R.string.corners),radius,0..48,stringResource(R.string.dp,radius),stringResource(R.string.dp,0) to stringResource(R.string.dp,48)) { prefs.edit().putInt("sideNoteRadius",it).apply() } }
+        item { Section(null,{ PrefSwitch(it,R.drawable.ic_text_rotate_vertical,string(R.string.flip),"sideNoteFlip",c.sideNoteFlip()) }) }
     }
 }
 
