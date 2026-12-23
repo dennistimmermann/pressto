@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.view.KeyEvent
@@ -29,7 +30,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val handler=Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val taps=Taps(::wait,::step) { key -> perform(action(Button.entries.first { it.key==key })) }
-    private val due=Runnable { taps.due() }
+    private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
     private val taken=mutableSetOf<Int>()
     private var app:String?=null
@@ -42,7 +43,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
 
     override fun onKeyEvent(e:KeyEvent):Boolean {
         val b=Button.entries.firstOrNull { it.key==e.keyCode } ?: return false
-        if(e.action==KeyEvent.ACTION_UP) return taken.remove(b.key).also { if(it) taps.up(b.key) }
+        if(e.action==KeyEvent.ACTION_UP) return taken.remove(b.key).also { if(it) taps.up(b.key,e.eventTime) }
         if(e.repeatCount>0) return b.key in taken
 
         // Ringing and calls keep Android's own buttons.
@@ -51,13 +52,13 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
             return false
         }
         taken+=b.key
-        taps.down(b.key)
+        taps.down(b.key,e.eventTime)
         return true
     }
 
-    private fun wait(ms:Long?) {
+    private fun wait(at:Long?) {
         handler.removeCallbacks(due)
-        if(ms!=null) handler.postDelayed(due,ms)
+        if(at!=null) handler.postAtTime(due,at)
     }
 
     // As the button would have: Android picks the stream, or the device that plays, and shows its volume panel.
