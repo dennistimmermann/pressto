@@ -8,8 +8,10 @@ class TapsTest {
     private val down=2
     private var now=0L
     private var due:Long?=null
+    private var gap=200
+    private var third=true
     private val log=mutableListOf<String>()
-    private val taps:Taps=Taps({ due=it },{ k,n -> repeat(n) { log+=if(k==up) "+" else "-" } },{ k -> log+=if(k==up) "UP" else "DOWN" })
+    private val taps:Taps=Taps({ gap },{ third },{ due=it },{ k,n -> repeat(n) { log+=if(k==up) "+" else "-" } },{ k -> log+=if(k==up) "UP" else "DOWN" })
 
     // Buttons as they move, and Android passing them on: presses 160 ms late, releases at once but never before their press.
     private var moved=0L
@@ -45,5 +47,9 @@ class TapsTest {
     @Test fun otherButton() { press(); press(down); expect("+-") }
     @Test fun doubleThenOther() { press(); press(); press(down); expect("UP-") }
     @Test fun bothHeld() { taps.down(up,0); taps.down(down,50); taps.up(up,100); taps.up(down,150); moved=150; expect("+-") }
+    @Test fun widerGap() { gap=300; press(pause=290); press(pause=310); press(); expect("UP+") }
+    @Test fun atOnce() { third=false; press(); press(); assertEquals("UP",log.joinToString("")); assertEquals(null,due); press(); expect("UP+") }
+    @Test fun atOnceTwice() { third=false; repeat(4) { press() }; expect("UPUP") }
+    @Test fun atOnceOthers() { third=false; press(); press(held=210); expect("++") }
     @Test fun flushed() { press(); press(); taps.flush(); expect("++") }
 }

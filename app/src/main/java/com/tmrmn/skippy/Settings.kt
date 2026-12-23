@@ -26,7 +26,7 @@ fun Settings() {
         item {
             Section(string(R.string.double_tap),*Button.entries.map { b -> @Composable { s:ListItemShapes ->
                 Link(s,b.icon,string(b.title),string(c.action(b).title),Page.entries.first { it.button==b })
-            } }.toTypedArray())
+            } }.toTypedArray(),{ Link(it,R.drawable.ic_timer,string(R.string.timing),stringResource(R.string.ms,c.gap()),Page.Timing) })
         }
         item {
             Section(string(R.string.behaviour),

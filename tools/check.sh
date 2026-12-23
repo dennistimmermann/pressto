@@ -2,7 +2,8 @@
 # Presses the volume buttons on a phone or emulator (adb serial as the argument) with Skippy off and on and prints what the media
 # volume did, in about 90 s: both must match, and a double tap leaves it alone. Needs a debug build with consent given. Puts the
 # accessibility services back at the end, but not the volume.
-# The first press of each line only opens Android's volume panel, as it does without Skippy while nothing plays.
+# Keep media playing on it: in silence the first presses only open Android's volume panel, with and without Skippy. Each line waits
+# until the panel is gone, as Skippy leaves the buttons alone while it shows.
 cd "$(dirname "$0")"
 serial=$1
 phone() { adb -s "$serial" "$@"; }
@@ -10,8 +11,8 @@ services() { phone shell settings put secure enabled_accessibility_services "$1"
 volume() { phone shell dumpsys audio | grep -A12 '^- STREAM_MUSIC' | grep -m1 -oE 'streamVolume:[0-9]+' | cut -d: -f2; }
 try() {
     name=$1; shift
-    sleep 3.5; from=$(volume)
-    python3 press.py up:60 700 "$@" | phone shell uinput - >/dev/null 2>&1
+    sleep 3.8; from=$(volume)
+    python3 press.py "$@" | phone shell uinput - >/dev/null 2>&1; sleep .7
     echo "$name: volume $from -> $(volume)"
 }
 before=$(phone shell settings get secure enabled_accessibility_services) || exit 1

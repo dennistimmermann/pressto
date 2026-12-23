@@ -27,8 +27,16 @@
  <string name="assistant">Assistant</string>
  <string name="previous_app">Previous app</string>
  <string name="volume_summary">Only the volume, so the button reacts at once</string>
- <string name="double_note">Press the button twice quickly. Single presses, holding and three or more presses still change the volume, a moment later than usual, because %1$s waits to see whether it is a double tap.</string>
+ <string name="double_note">Press the button twice quickly. Single presses and holding still change the volume, a moment later than usual, because %1$s waits to see whether it is a double tap. While the volume panel shows, the buttons only change the volume, at once.</string>
  <string name="action">Action</string>
+ <string name="timing">Timing</string>
+ <string name="ms" translatable="false">%1$d ms</string>
+ <string name="gap">Time between taps</string>
+ <string name="quick">Quick</string>
+ <string name="relaxed">Relaxed</string>
+ <string name="third">Wait for a third press</string>
+ <string name="third_summary">So three or more quick presses change the volume</string>
+ <string name="timing_note">Less time between taps makes single presses act sooner. Without the wait for a third press, a double tap acts the moment you release the button.</string>
  <string name="vibration">Vibration</string>
  <string name="vibration_note">Plays when a double tap on %2$s runs its action. Android’s own vibration settings still apply.</string>
  <string name="twice">Double</string>

@@ -3,7 +3,7 @@ package com.tmrmn.skippy
 // The timing of presses in ms, in one place.
 object Timing {
     const val tap=200L     // held longer, a press is no tap
-    const val gap=200L     // a next press later than this after a release starts anew
+    const val gap=200      // a next press later than this after a release starts anew; the default of a setting
     // Android passes volume buttons on this late, as it waits for the power button first (screenshots): 150 ms, measured 152–169.
     const val lag=170L
     const val hold=400L    // a held button starts repeating, as Android's keys do
@@ -13,18 +13,19 @@ object Timing {
 // Tells a quick double tap from every other way to press a volume button. Presses are held back until it's clear what they
 // are: two quick taps are a double, everything else is stepped, as often as Android would have. Judged by when the buttons
 // moved, not by when Android says so (Timing.lag). Without Android classes and without a clock, so it can be tested: wait asks
-// for due() at a time (instead of an earlier one), null for none.
-class Taps(private val wait:(Long?)->Unit, private val step:(key:Int,times:Int)->Unit, private val double:(key:Int)->Unit) {
+// for due() at a time (instead of an earlier one), null for none. gap is Timing.gap as set; third: wait after a second tap, as a
+// third press would make it no double.
+class Taps(private val gap:()->Int, private val third:()->Boolean, private val wait:(Long?)->Unit, private val step:(key:Int,times:Int)->Unit, private val double:(key:Int)->Unit) {
     private var key=0
     private var count=0
     private var held=false
     // When the button last moved.
     private var moved=0L
-    // No double any more: presses step at once until a pause of Timing.gap.
+    // No double any more: presses step at once until a pause of gap.
     private var through=false
 
     fun down(k:Int, at:Long) {
-        if(k!=key || !held && at-moved>Timing.gap) due(at,true)
+        if(k!=key || !held && at-moved>gap()) due(at,true)
         key=k
         held=true
         moved=at
@@ -41,7 +42,8 @@ class Taps(private val wait:(Long?)->Unit, private val step:(key:Int,times:Int)-
         if(!through && at-moved>Timing.tap) pass()
         held=false
         moved=at
-        wait(at+Timing.gap+Timing.lag)
+        if(count==2 && !through && !third()) return due(at,true)
+        wait(at+gap()+Timing.lag)
     }
 
     // The time asked for has come: a button still down is held, else the presses are over (over: also with it down).

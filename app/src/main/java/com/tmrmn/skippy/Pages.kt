@@ -34,7 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Action and Vibration, Side Note, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Action and Vibration, Timing, Side Note, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
@@ -157,31 +157,43 @@ fun NotePage() {
     Screen(string(R.string.side_note)) {
         item { Noted(on,at,centred) }
         item { MainSwitch(string(R.string.use_side_note),on) { c.prefs.edit().putBoolean("sideNote",it).apply() } }
-        item { Position(at,on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
+        item { Adjust(string(R.string.position),at,sideNoteRange,R.string.percent,string(R.string.top) to string(R.string.bottom),on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
         item { Note(string(R.string.side_note_note)) }
     }
 }
 
-// The note's height: a card with title and value, the slider, and its ends below, as Kinn's.
+// "Timing": how quickly to tap, and whether to wait for a third press.
 @Composable
-private fun Position(at:Int, enabled:Boolean, change:(Int)->Unit) {
+fun TimingPage() {
+    val c = context()
+
+    Screen(string(R.string.timing)) {
+        item { Press(Button.Up,centred) }
+        item { Adjust(string(R.string.gap),c.gap(),100..400,R.string.ms,string(R.string.quick) to string(R.string.relaxed),unit=10) { c.prefs.edit().putInt("gap",it).apply() } }
+        item { Section(null,{ PrefSwitch(it,R.drawable.ic_touch_app,string(R.string.third),"third",c.third(),string(R.string.third_summary)) }) }
+        item { Note(string(R.string.timing_note)) }
+    }
+}
+
+// A number's card, as Kinn's: title and value, the slider, and its ends' names below. shown formats the value; it snaps to unit.
+@Composable
+private fun Adjust(title:String, value:Int, range:IntRange, shown:Int, ends:Pair<String,String>, enabled:Boolean=true, unit:Int=1, change:(Int)->Unit) {
     val colors = MaterialTheme.colorScheme
-    val title = string(R.string.position)
-    val shown = stringResource(R.string.percent,at)
-    // The thumb follows the finger itself; saved values snap to whole percents.
+    val text = stringResource(shown,value)
+    // The thumb follows the finger itself; only saved values snap.
     var drag by remember { mutableStateOf<Float?>(null) }
     Surface(shape=RoundedCornerShape(28.dp),color=colors.surfaceBright) {
         Column(Modifier.padding(18.dp).alpha(if(enabled) 1f else .38f),Arrangement.spacedBy(12.dp)) {
             Row {
                 Text(title,Modifier.weight(1f),style=MaterialTheme.typography.bodyLarge)
-                Text(shown,color=colors.primary,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyLarge)
+                Text(text,color=colors.primary,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyLarge)
             }
-            Slider(drag ?: at.toFloat(),{ drag=it; it.roundToInt().let { v -> if(v!=at) change(v) } },
-                Modifier.semantics { contentDescription=title; stateDescription=shown },enabled,
-                valueRange=sideNoteRange.first.toFloat()..sideNoteRange.last.toFloat(),onValueChangeFinished={ drag=null })
+            Slider(drag ?: value.toFloat(),{ drag=it; ((it/unit).roundToInt()*unit).let { v -> if(v!=value) change(v) } },
+                Modifier.semantics { contentDescription=title; stateDescription=text },enabled,
+                valueRange=range.first.toFloat()..range.last.toFloat(),onValueChangeFinished={ drag=null })
             Row {
-                Text(string(R.string.top),Modifier.weight(1f),colors.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
-                Text(string(R.string.bottom),color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
+                Text(ends.first,Modifier.weight(1f),colors.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
+                Text(ends.second,color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
             }
         }
     }
