@@ -33,7 +33,7 @@ fun Onboarding() {
     when {
         at==0 -> Welcome { at=1 }
         at==1 -> StepPage(listOf(true,true)) { at=2 }
-        Setup.enabled(c) -> Ready()
+        Setup.done(c) -> Ready()
         else -> Missing { at=1 }
     }
 }
