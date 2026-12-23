@@ -69,7 +69,7 @@ private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) 
     Heading(string(R.string.gestures))
     Button.entries.forEach { b -> Column {
         val triggers = Trigger.entries.filter { it.button==b }
-        var open by rememberSaveable { mutableStateOf(b==Button.Up) }
+        var open by rememberSaveable { mutableStateOf(false) }
         val turn by animateFloatAsState(if(open) 180f else 0f)
         val used = triggers.filter { c.used(it) }.map { stringResource(R.string.pair,string(it.title),string(c.action(it).title)) }
         SegmentedListItem({ open=!open },segment(0,if(open) triggers.size+1 else 1),

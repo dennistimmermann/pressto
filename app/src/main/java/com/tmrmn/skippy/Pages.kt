@@ -44,7 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Position, Look and Time on screen, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Position, Look (with Colours) and Time on screen, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
@@ -221,7 +221,7 @@ fun NotePage() {
         item {
             Section(null,
                 { Link(it,R.drawable.ic_mobile,string(R.string.position),stringResource(R.string.place,string(if(c.sideNoteLeft()) R.string.left else R.string.right),c.sideNoteAt()),Page.Place,on) },
-                { Link(it,R.drawable.ic_palette,string(R.string.look),stringResource(R.string.look_summary,string(colourings.getOrElse(c.prefs.getInt("sideNoteColours",0)) { colourings[0] }),c.sideNoteRadius()),Page.Look,on) },
+                { Link(it,R.drawable.ic_palette,string(R.string.look),stringResource(R.string.look_summary,string(c.colouring()),c.sideNoteRadius()),Page.Look,on) },
                 { Link(it,R.drawable.ic_timer,string(R.string.stay),stringResource(R.string.tenths,c.sideNoteTime()/1000f),Page.Time,on) },
             )
         }
@@ -269,13 +269,31 @@ fun TimePage() {
 
 // The answers to its colours (pref "sideNoteColours", see colours()).
 private val colourings = listOf(R.string.standard,R.string.wallpaper,R.string.custom)
+private fun Context.colouring() = colourings.getOrElse(prefs.getInt("sideNoteColours",0)) { colourings[0] }
 // The answers to the swatches' mode, in the order shown, as pref "sideNoteMode" values (see swatchDark()).
 private val swatchModes = listOf(R.string.light to 1,R.string.dark to 2,R.string.system to 0)
 
-// Side Note's "Look": white on black, the wallpaper colours' swatches in light, dark or the system's mode, or a custom ground and
-// ink; its corners, and which way its text reads.
+// Side Note's "Look": its colours, which way its text reads, and its corners.
 @Composable
 fun LookPage() {
+    val c = context()
+    val radius = c.sideNoteRadius()
+
+    Screen(string(R.string.look)) {
+        item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
+        item {
+            Section(null,
+                { Link(it,R.drawable.ic_palette,string(R.string.colours),string(c.colouring()),Page.Colours) },
+                { PrefSwitch(it,R.drawable.ic_text_rotate_vertical,string(R.string.flip),"sideNoteFlip",c.sideNoteFlip()) },
+            )
+        }
+        item { Adjust(string(R.string.corners),radius,0..48,stringResource(R.string.dp,radius),stringResource(R.string.dp,0) to stringResource(R.string.dp,48)) { c.prefs.edit().putInt("sideNoteRadius",it).apply() } }
+    }
+}
+
+// Its "Colours": white on black, the wallpaper colours' swatches in light, dark or the system's mode, or a custom ground and ink.
+@Composable
+fun ColoursPage() {
     val c = context()
     val prefs = c.prefs
     val mode = prefs.getInt("sideNoteColours",0)
@@ -283,9 +301,8 @@ fun LookPage() {
     val swatches = c.swatches(c.swatchDark(isSystemInDarkTheme()))
     val seed = prefs.getInt("sideNoteSeed",0).takeIf { it in swatches.indices } ?: 0
     val values = parts.map { (key) -> hsl.map { prefs.getInt(key+it,0) } }
-    val radius = c.sideNoteRadius()
 
-    Screen(string(R.string.look)) {
+    Screen(string(R.string.colours)) {
         item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
         item {
             Segments(colourings,mode) {
@@ -305,8 +322,6 @@ fun LookPage() {
         if(mode==2) parts.forEachIndexed { i,(key,title) ->
             item { Picker(string(title),values[i]) { j,v -> prefs.edit().putInt(key+hsl[j],v).apply() } }
         }
-        item { Adjust(string(R.string.corners),radius,0..48,stringResource(R.string.dp,radius),stringResource(R.string.dp,0) to stringResource(R.string.dp,48)) { prefs.edit().putInt("sideNoteRadius",it).apply() } }
-        item { Section(null,{ PrefSwitch(it,R.drawable.ic_text_rotate_vertical,string(R.string.flip),"sideNoteFlip",c.sideNoteFlip()) }) }
     }
 }
 

@@ -89,6 +89,7 @@
  <string name="sample_artist">Artist</string>
  <string name="top">Top</string>
  <string name="bottom">Bottom</string>
+ <string name="colours">Colours</string>
  <string name="look">Look</string>
  <string name="look_summary">%1$s colours, %2$d dp corners</string>
  <string name="place">%1$s, %2$d%%</string>
