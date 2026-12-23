@@ -206,7 +206,7 @@ fun VibrationPage(t:Trigger) {
     }
 }
 
-// "Side Note": its switch and height, disabled while off; the real note shows as either changes (ButtonService).
+// "Side Note": its switch and looks, disabled while off; the real note stays out while it is open (ButtonService).
 @Composable
 fun NotePage() {
     val c = context()
@@ -227,6 +227,14 @@ fun NotePage() {
         }
         item { Section(null,{ Link(it,R.drawable.ic_palette,string(R.string.colours),string(colourings.getOrElse(c.prefs.getInt("sideNoteColours",0)) { colourings[0] }),Page.Colours,on) }) }
         item { Adjust(string(R.string.position),at,sideNoteRange,stringResource(R.string.percent,at),string(R.string.top) to string(R.string.bottom),enabled=on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
+        item {
+            val corners = c.sideNoteCorners()
+            Adjust(string(R.string.corners),corners,0..100,stringResource(R.string.percent,corners),string(R.string.square) to string(R.string.round),enabled=on) { c.prefs.edit().putInt("sideNoteCorners",it).apply() }
+        }
+        item {
+            val stay = c.sideNoteStay()
+            Adjust(string(R.string.stay),stay,1..10,stringResource(R.string.seconds,stay),stringResource(R.string.seconds,1) to stringResource(R.string.seconds,10),enabled=on,steps=8) { c.prefs.edit().putInt("sideNoteStay",it).apply() }
+        }
         item {
             val song = c.song()
             Section(null,{ PrefSwitch(it,R.drawable.ic_text_rotate_vertical,string(R.string.flip),"sideNoteFlip",c.sideNoteFlip(),enabled=on) },{ SwitchRow(it,R.drawable.ic_music_note,string(R.string.song),song,string(R.string.song_summary),on) { v ->

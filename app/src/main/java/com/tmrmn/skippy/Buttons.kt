@@ -34,6 +34,11 @@ fun Context.gap() = prefs.getInt("gap",Timing.gap)
 // How long the buttons stay Android's after changing the volume, in s; by default as long as its volume panel shows.
 fun Context.pause() = prefs.getInt("pause",3)
 
+// Whether Side Note's pages are open, which keeps the note out. The service listens while it is on; same process, so no binding.
+var staged=false
+    set(new) { field=new; stage?.invoke() }
+private var stage:(()->Unit)?=null
+
 // Gets the volume buttons before Android does. A button it takes never reaches Android or an app: Skippy sets the volume itself
 // once Taps knows that it was no double or triple tap.
 class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreferenceChangeListener {
@@ -41,7 +46,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val taps=Taps(::gap,{ used(trigger(it,3)) },::wait,::step) { key,times -> run(trigger(key,times)) }
     private val note by lazy { SideNote(this) }
-    private val media by lazy { Media(this) { note.show(it,true) } }
+    private val media by lazy { Media(this) { note.show(it) } }
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
     private val taken=mutableSetOf<Int>()
@@ -53,6 +58,8 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onServiceConnected() {
         prefs.registerOnSharedPreferenceChangeListener(this)
         off=offApps()
+        stage=::stage
+        stage()
     }
 
     override fun onKeyEvent(e:KeyEvent):Boolean {
@@ -85,7 +92,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         if(a==Action.Volume) return step(t.button.key,t.taps)
 
         vibrate(vibration(t))
-        if(sideNote() && a!=Action.Screenshot) note.show(line(t),a.media!=0 && song()) else note.hide()
+        if(sideNote() && a!=Action.Screenshot) note.show(line(t)) else note.hide()
         media.stop()
         if(a.media!=0) media.press(a,preferred(t)) else perform(t)
     }
@@ -115,18 +122,24 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onSharedPreferenceChanged(p:SharedPreferences, key:String?) {
         if(key=="offApps") off=offApps()
         if(!on()) taps.flush()
-        // Its page shows it as it is set.
-        if(key!=null && key.startsWith("sideNote")) {
-            val l=Line(getString(action(Trigger.Up).title))
-            if(!sideNote() || key=="sideNoteLeft") note.hide()
-            if(sideNote()) note.show(l)
-        }
+        if(key=="sideNoteLeft") note.hide()
+        if(key=="song" || key?.startsWith("sideNote")==true) stage()
     }
+
+    // Keeps the note out, as it is set, while its pages are open: with the song, or a made-up one.
+    private fun stage() {
+        val out=staged && sideNote()
+        note.rest=if(out) ::sample else null
+        if(out) note.show(sample()) else if(staged) note.hide()
+    }
+    private fun sample() = if(song()) media.now() ?: Line(getString(R.string.sample_title),getString(R.string.sample_artist),true,length=3) { 1 }
+        else Line(getString(action(Trigger.Up).title))
 
     // Turned, the buttons are at another edge.
     override fun onConfigurationChanged(c:Configuration) {
         super.onConfigurationChanged(c)
         note.hide()
+        stage()
     }
 
     override fun onInterrupt() {}
@@ -135,6 +148,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onUnbind(i:Intent?):Boolean {
         handler.removeCallbacksAndMessages(null)
         media.stop()
+        stage=null
         note.hide()
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         return super.onUnbind(i)

@@ -127,6 +127,8 @@ class Media(private val c:Context, private val note:(Line)->Unit) {
         }
     }
 
+    fun now() = current()?.line()
+
     fun stop() {
         handler.removeCallbacksAndMessages(null)
         release()

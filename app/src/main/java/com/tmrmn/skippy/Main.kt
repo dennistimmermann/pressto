@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 class Main:ComponentActivity() {
     // A field, because SharedPreferences holds its listeners weakly.
@@ -59,6 +60,10 @@ private fun App(start:List<Page>) {
     // Keeps each page's scroll position while it is covered by another page.
     val saved = rememberSaveableStateHolder()
     BackHandler(nav.canBack) { nav.back() }
+    if(nav.page==Page.Note || nav.page==Page.Colours) LifecycleResumeEffect(Unit) {
+        staged=true
+        onPauseOrDispose { staged=false }
+    }
 
     CompositionLocalProvider(LocalNav provides nav) {
         // Pixel Settings' slide: a deeper page comes in from the right, going back brings the previous one from the left.
