@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 private val does = listOf(
     R.drawable.ic_volume_up to R.string.notice,
     R.drawable.ic_touch_app to R.string.act,
+    R.drawable.ic_label to R.string.draw,
     R.drawable.ic_grid_view to R.string.front)
 private val nevers = listOf(
     R.drawable.ic_visibility_off to R.string.content,

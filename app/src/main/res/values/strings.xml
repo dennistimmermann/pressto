@@ -34,6 +34,8 @@
  <string name="use">Use %1$s</string>
  <string name="double_tap">Double tap</string>
  <string name="behaviour">Behaviour</string>
+ <string name="label">Show the action</string>
+ <string name="label_summary">Its name pops out of the screen’s edge for a moment</string>
  <string name="off_apps">Off in selected apps</string>
  <string name="none">None</string>
  <string name="apps_note">The volume buttons work as usual while one of these apps is in front. For apps that use the buttons themselves, such as cameras and alarm clocks.</string>
@@ -57,6 +59,7 @@
  <string name="never">%1$s never</string>
  <string name="notice">Notice the volume buttons before Android does, to tell a double tap from a single press</string>
  <string name="act">Run the action you pick for a double tap, like play / pause or the next track</string>
+ <string name="draw">Show the action’s name at the edge of the screen, over other apps</string>
  <string name="front">See which app is in front, so %1$s can stay off in apps you pick</string>
  <string name="content">Reads what apps show</string>
  <string name="keys">Reads what you type. Android also hands it the keys of connected keyboards; %1$s ignores them</string>
@@ -81,5 +84,5 @@
   <item quantity="one">%d app</item>
   <item quantity="other">%d apps</item>
  </plurals>
- <string name="explain">Skippy uses Android’s accessibility service, the only way an app can notice a double tap on the volume buttons. It gets the buttons before Android does, runs the action you picked for a double tap and passes everything else on. It also sees which app is in front, so it can stay out of the way in apps you pick. It can’t see what apps show, and ignores every key but the volume buttons.</string>
+ <string name="explain">Skippy uses Android’s accessibility service, the only way an app can notice a double tap on the volume buttons. It gets the buttons before Android does, runs the action you picked for a double tap, shows its name at the edge of the screen and passes everything else on. It also sees which app is in front, so it can stay out of the way in apps you pick. It can’t see what apps show, and ignores every key but the volume buttons.</string>
 </resources>

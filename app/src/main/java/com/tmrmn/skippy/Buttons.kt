@@ -18,6 +18,8 @@ import android.view.accessibility.AccessibilityEvent
 val Context.prefs get() = getSharedPreferences("skippy",0)
 val Context.local get() = getSharedPreferences("local",0)
 fun Context.on() = prefs.getBoolean("on",true)
+// Show the action's name after a double tap (Label).
+fun Context.labelled() = prefs.getBoolean("label",true)
 
 // Apps in which Skippy leaves the buttons alone: by default cameras and clocks, where they are the shutter or snooze an alarm.
 fun Context.offApps():Set<String> = prefs.getStringSet("offApps",null)
@@ -29,7 +31,8 @@ fun Context.offApps():Set<String> = prefs.getStringSet("offApps",null)
 class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreferenceChangeListener {
     private val handler=Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(AudioManager::class.java) }
-    private val taps=Taps(::wait,::step) { key -> perform(action(Button.entries.first { it.key==key })) }
+    private val taps=Taps(::wait,::step) { key -> run(action(Button.entries.first { it.key==key })) }
+    private val label by lazy { Label(this) }
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
     private val taken=mutableSetOf<Int>()
@@ -61,6 +64,12 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         if(at!=null) handler.postAtTime(due,at)
     }
 
+    // A screenshot would show the label, and has Android's own animation.
+    private fun run(a:Action) {
+        if(labelled() && a!=Action.Screenshot) label.show(getString(a.title))
+        perform(a)
+    }
+
     // As the button would have: Android picks the stream, or the device that plays, and shows its volume panel.
     private fun step(key:Int, times:Int) = repeat(times) {
         audio.adjustVolume(if(key==Button.Up.key) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
@@ -82,6 +91,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        label.hide()
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         super.onDestroy()
     }
