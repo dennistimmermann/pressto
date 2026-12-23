@@ -45,7 +45,7 @@
  <string name="access">Media access</string>
  <string name="access_resume">Resumes a paused player first. Can’t read notifications.</string>
  <string name="song">Show media information</string>
- <string name="song_summary">Cover, title and progress. Can’t read notifications.</string>
+ <string name="song_summary">Cover, title and progress</string>
  <string name="vibration">Vibration</string>
  <string name="vibration_note">Follows Android’s vibration settings.</string>
  <string name="twice">Double</string>
