@@ -34,8 +34,13 @@
  <string name="use">Use %1$s</string>
  <string name="double_tap">Double tap</string>
  <string name="behaviour">Behaviour</string>
- <string name="label">Show the action</string>
- <string name="label_summary">Its name pops out of the screen’s edge for a moment</string>
+ <string name="side_note">Side Note</string>
+ <string name="use_side_note">Use Side Note</string>
+ <string name="side_note_note">After a double tap, the action’s name pops out of the screen’s edge for a moment. Move it next to your volume buttons.</string>
+ <string name="position">Position</string>
+ <string name="percent" translatable="false">%1$d%%</string>
+ <string name="top">Top</string>
+ <string name="bottom">Bottom</string>
  <string name="off_apps">Off in selected apps</string>
  <string name="none">None</string>
  <string name="apps_note">The volume buttons work as usual while one of these apps is in front. For apps that use the buttons themselves, such as cameras and alarm clocks.</string>

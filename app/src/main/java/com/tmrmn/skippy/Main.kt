@@ -70,6 +70,7 @@ private fun App(start:List<Page>) {
                 Page.Welcome -> Onboarding()
                 Page.Settings -> Settings()
                 Page.Up,Page.Down -> ButtonPage(page.button!!)
+                Page.Note -> NotePage()
                 Page.Apps -> AppsPage()
                 Page.Access -> PermissionPage()
                 Page.About -> AboutPage()

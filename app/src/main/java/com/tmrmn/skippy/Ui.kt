@@ -51,7 +51,7 @@ fun context():Context {
 }
 
 // Every screen. A button's page carries its Button; Agree is the standalone disclosure (StepPage).
-enum class Page(val button:Button?=null) { Welcome, Settings, Up(Button.Up), Down(Button.Down), Apps, Access, About, Agree }
+enum class Page(val button:Button?=null) { Welcome, Settings, Up(Button.Up), Down(Button.Down), Note, Apps, Access, About, Agree }
 
 class Nav(private val stack:MutableState<List<Page>>) {
     val page get() = stack.value.last()
@@ -226,15 +226,6 @@ fun MainSwitch(title:String, on:Boolean, set:(Boolean)->Unit) =
             Switched(on)
         }
     }
-
-// A switch row for a boolean preference.
-@Composable
-fun PrefSwitch(shapes:ListItemShapes, icon:Int, title:String, key:String, on:Boolean, summary:String?=null) {
-    val prefs = context().prefs
-    val set = { v:Boolean -> prefs.edit().putBoolean(key,v).apply() }
-    SegmentedListItem(on,set,shapes,switch,leadingContent={ Glyph(icon) },supportingContent=Summary(summary),
-        trailingContent={ Switched(on) },colors=rowColors()) { Title(title) }
-}
 
 // Roles for whole rows and cards; their drawn Switch or RadioButton is muted, as Android only reports a row's role
 // when no child has one.

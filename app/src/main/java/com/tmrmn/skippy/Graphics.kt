@@ -1,6 +1,7 @@
 package com.tmrmn.skippy
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.size
@@ -15,11 +16,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
 
 // The pages' header picture, drawn on a Canvas in theme colour roles, in Kinn's style.
@@ -54,6 +58,30 @@ private const val cycle = 2.4f
 // The two presses' start, in seconds into a cycle.
 private val presses = listOf(.3f,.55f)
 
+// The pictures' phone from the front: its body, on top of what sits at its edges, and a screen with two cards.
+private fun DrawScope.phone(colors:ColorScheme, dark:Boolean) {
+    val body = Path().apply { addRoundRect(RoundRect(100f,38f,200f,262f,CornerRadius(22f))) }
+    drawPath(body,Color.Black)
+    if(dark) drawPath(body,colors.outline,style=Stroke(1.5f))
+    drawRoundRect(colors.primaryContainer,Offset(106f,44f),Size(88f,212f),CornerRadius(16f))
+    val card = if(dark) colors.surfaceContainerHighest else colors.surfaceContainerLowest
+    listOf(58f to 40f,104f to 24f).forEach { (y,h) -> drawRoundRect(card,Offset(114f,y),Size(72f,h),CornerRadius(8f)) }
+}
+
+// "Side Note": the phone with the note, a line for its text, out at its height (%), or in the bezel while off.
+@Composable
+fun Noted(on:Boolean, at:Int, modifier:Modifier=Modifier) {
+    val out by animateFloatAsState(if(on) 1f else 0f)
+    Art(modifier) { colors,dark ->
+        phone(colors,dark)
+        // As the note on a real screen: drawn from a bezel at the top, turned to the right edge.
+        translate(194f,44+212*at/100f-30) { rotate(90f,Offset.Zero) {
+            drawPath(Path().apply { asAndroidPath().bulge(60f,60f,19*out,7f,9f) },Color.Black)
+            drawRoundRect(Color.White.copy(out),Offset(20f,8f),Size(20f,3f),CornerRadius(1.5f))
+        } }
+    }
+}
+
 // A phone from the front with its volume buttons on the right edge: one button is pressed twice quickly, each press with a
 // ring, then the skip symbol shows on the screen. button: which one, or null for each in turn; still, while Android's
 // animations are off, the second press with its ring and the symbol.
@@ -75,12 +103,7 @@ fun Press(button:Button?, modifier:Modifier=Modifier) {
             val d = if(b==pressed) dip else 0f
             drawRoundRect(lerp(colors.outline,colors.primary,d),Offset(196f-4*d,top),Size(9f,30f),CornerRadius(3f))
         }
-        val body = Path().apply { addRoundRect(RoundRect(100f,38f,200f,262f,CornerRadius(22f))) }
-        drawPath(body,Color.Black)
-        if(dark) drawPath(body,colors.outline,style=Stroke(1.5f))
-        drawRoundRect(colors.primaryContainer,Offset(106f,44f),Size(88f,212f),CornerRadius(16f))
-        val card = if(dark) colors.surfaceContainerHighest else colors.surfaceContainerLowest
-        listOf(58f to 40f,104f to 24f).forEach { (y,h) -> drawRoundRect(card,Offset(114f,y),Size(72f,h),CornerRadius(8f)) }
+        phone(colors,dark)
 
         val y = if(pressed==Button.Up) 103f else 141f
         rings.forEach { p -> drawCircle(colors.primary,6+26*p,Offset(207f,y),.7f*(1-p),Stroke(2.5f)) }

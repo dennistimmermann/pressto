@@ -19,8 +19,6 @@ import android.view.accessibility.AccessibilityEvent
 val Context.prefs get() = getSharedPreferences("skippy",0)
 val Context.local get() = getSharedPreferences("local",0)
 fun Context.on() = prefs.getBoolean("on",true)
-// Show the action's name after a double tap (Label).
-fun Context.labelled() = prefs.getBoolean("label",true)
 
 // Apps in which Skippy leaves the buttons alone: by default cameras and clocks, where they are the shutter or snooze an alarm.
 fun Context.offApps():Set<String> = prefs.getStringSet("offApps",null)
@@ -33,7 +31,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val handler=Handler(Looper.getMainLooper())
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val taps=Taps(::wait,::step) { key -> run(action(Button.entries.first { it.key==key })) }
-    private val label by lazy { Label(this) }
+    private val note by lazy { SideNote(this) }
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
     private val taken=mutableSetOf<Int>()
@@ -65,9 +63,9 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         if(at!=null) handler.postAtTime(due,at)
     }
 
-    // A screenshot would show the label, and has Android's own animation.
+    // A screenshot would show the note, and has Android's own animation.
     private fun run(a:Action) {
-        if(labelled() && a!=Action.Screenshot) label.show(getString(a.title)) else label.hide()
+        if(sideNote() && a!=Action.Screenshot) note.show(getString(a.title)) else note.hide()
         perform(a)
     }
 
@@ -86,20 +84,23 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onSharedPreferenceChanged(p:SharedPreferences, key:String?) {
         off=offApps()
         if(!on()) taps.flush()
+        // Its page shows it as it is set.
+        if(key=="sideNote" || key=="sideNoteAt") if(sideNote()) note.move(getString(action(Button.Up).title)) else note.hide()
     }
 
     // Turned, the buttons are at another edge.
     override fun onConfigurationChanged(c:Configuration) {
         super.onConfigurationChanged(c)
-        label.hide()
+        note.hide()
     }
 
     override fun onInterrupt() {}
 
-    override fun onDestroy() {
+    // Not only once destroyed: without its connection to Android the service can't show the note any more.
+    override fun onUnbind(i:Intent?):Boolean {
         handler.removeCallbacksAndMessages(null)
-        label.hide()
+        note.hide()
         prefs.unregisterOnSharedPreferenceChangeListener(this)
-        super.onDestroy()
+        return super.onUnbind(i)
     }
 }

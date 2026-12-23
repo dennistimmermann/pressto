@@ -20,9 +20,15 @@ import android.view.animation.OvershootInterpolator
 import androidx.core.animation.doOnEnd
 import kotlin.math.min
 
-// The action's name after a double tap: it bulges out of the screen's edge beside the volume buttons, black as the bezel and with
+// Side Note's switch and its height: the middle's distance from the top of the upright screen, in % (its page has both).
+fun Context.sideNote() = prefs.getBoolean("sideNote",true)
+// Beside the volume buttons of a Pixel 11 Pro, roughly; Android doesn't tell where they are.
+fun Context.sideNoteAt() = prefs.getInt("sideNoteAt",36)
+val sideNoteRange = 10..90
+
+// Side Note, the action's name after a double tap: it bulges out of the screen's edge beside the volume buttons, black as the bezel and with
 // corners that flow into it, stays a moment and slips back. Takes no touches. Sizes in dp, times in ms.
-class Label(c:Context): View(c) {
+class SideNote(c:Context): View(c) {
     private companion object {
         const val depth=36f     // how far it comes out
         const val flare=14f     // the corners flowing into the bezel
@@ -32,10 +38,6 @@ class Label(c:Context): View(c) {
         const val out=350L
         const val stay=1100L    // from the start of coming out to going back
         const val back=200L
-        // shortcut: the volume buttons' height as a share of the screen's, from a Pixel 11 Pro, right edge; Android doesn't tell
-        // where they are. Make it a setting when Skippy runs on phones that have them elsewhere.
-        const val buttons=.36f
-        const val circle=.5523f // a quarter circle as a cubic curve
     }
     private val wm=c.getSystemService(WindowManager::class.java)
     private val display=c.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
@@ -48,7 +50,8 @@ class Label(c:Context): View(c) {
     // 0 in the bezel, 1 fully out; a little more as it overshoots.
     private var shown=0f
     private var animator:ValueAnimator?=null
-    private val leave=Runnable { animate(0f,back) { hide() } }
+    private var leaving=false
+    private val leave=Runnable { leaving=true; animate(0f,back) { hide() } }
 
     fun show(name:String) {
         hide()
@@ -58,27 +61,38 @@ class Label(c:Context): View(c) {
         val length=(white.measureText(text)+2*(flare+round+pad)*density).toInt()
         val thick=(depth*1.3f*density).toInt()
         val upright=rotation==Surface.ROTATION_0 || rotation==Surface.ROTATION_180
-        val screen=wm.currentWindowMetrics.bounds.let { if(upright) it.height() else it.width() }
-        val at=(screen*buttons).toInt()-length/2
-        // The edge with the buttons turns with the phone; at is measured from the corner that is top right when held upright.
+        // The edge with the buttons turns with the phone; place() measures from the corner that is top right when held upright.
         val corner=when(rotation) {
             Surface.ROTATION_90 -> Gravity.TOP or Gravity.LEFT
             Surface.ROTATION_180 -> Gravity.BOTTOM or Gravity.LEFT
             Surface.ROTATION_270 -> Gravity.BOTTOM or Gravity.RIGHT
             else -> Gravity.TOP or Gravity.RIGHT
         }
-        wm.addView(this,LP(if(upright) thick else length,if(upright) length else thick,LP.TYPE_ACCESSIBILITY_OVERLAY,
+        wm.addView(this,place(LP(if(upright) thick else length,if(upright) length else thick,LP.TYPE_ACCESSIBILITY_OVERLAY,
             LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCHABLE or LP.FLAG_LAYOUT_IN_SCREEN or LP.FLAG_LAYOUT_NO_LIMITS,PixelFormat.TRANSLUCENT).apply {
             gravity=corner
-            if(upright) y=at else x=at
             setFitInsetsTypes(0)
             layoutInDisplayCutoutMode=LP.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        })
+        }))
         animate(1f,out) {}
         postDelayed(leave,stay)
     }
 
+    // While its height is set: moves it there and keeps it, instead of popping it out anew.
+    fun move(name:String) {
+        if(parent==null || leaving) return show(name)
+        wm.updateViewLayout(this,place(layoutParams as LP))
+        removeCallbacks(leave)
+        postDelayed(leave,stay)
+    }
+
+    private fun place(p:LP) = p.apply {
+        val screen=wm.currentWindowMetrics.bounds
+        if(height>width) y=screen.height()*context.sideNoteAt()/100-height/2 else x=screen.width()*context.sideNoteAt()/100-width/2
+    }
+
     fun hide() {
+        leaving=false
         removeCallbacks(leave)
         animator?.run { removeAllListeners(); cancel() }
         shown=0f
@@ -104,23 +118,9 @@ class Label(c:Context): View(c) {
         }
         val full=maxOf(width,height).toFloat()
         val deep=depth*density*shown.coerceAtLeast(0f)
-        // It widens as it comes out; while shallow both corners share the depth.
-        val wide=full*min(1f,.5f+.5f*shown)
-        val share=min(1f,deep/((flare+round)*density))
-        val a=flare*density*share
-        val b=round*density*share
-        val start=(full-wide)/2
+        // It widens as it comes out.
         path.rewind()
-        path.moveTo(start,0f)
-        path.cubicTo(start+circle*a,0f,start+a,a-circle*a,start+a,a)
-        path.lineTo(start+a,deep-b)
-        path.cubicTo(start+a,deep-b+circle*b,start+a+b-circle*b,deep,start+a+b,deep)
-        val end=full-start
-        path.lineTo(end-a-b,deep)
-        path.cubicTo(end-a-b+circle*b,deep,end-a,deep-b+circle*b,end-a,deep-b)
-        path.lineTo(end-a,a)
-        path.cubicTo(end-a,a-circle*a,end-circle*a,0f,end,0f)
-        path.close()
+        path.bulge(full,full*min(1f,.5f+.5f*shown),deep,flare*density,round*density)
         canvas.drawPath(path,black)
 
         canvas.clipPath(path)
@@ -129,4 +129,25 @@ class Label(c:Context): View(c) {
         if(rotation==Surface.ROTATION_270) canvas.rotate(180f,full/2,middle)
         canvas.drawText(text,full/2,middle-(white.ascent()+white.descent())/2,white)
     }
+}
+
+private const val circle=.5523f // a quarter circle as a cubic curve
+
+// A bulge deep into the screen from a bezel at the top, wide of full across and centred: flare is the radius of the corners that
+// flow into the bezel, round that of its own. While shallow both share the depth.
+fun Path.bulge(full:Float, wide:Float, deep:Float, flare:Float, round:Float) {
+    val share=min(1f,deep/(flare+round))
+    val a=flare*share
+    val b=round*share
+    val start=(full-wide)/2
+    val end=full-start
+    moveTo(start,0f)
+    cubicTo(start+circle*a,0f,start+a,a-circle*a,start+a,a)
+    lineTo(start+a,deep-b)
+    cubicTo(start+a,deep-b+circle*b,start+a+b-circle*b,deep,start+a+b,deep)
+    lineTo(end-a-b,deep)
+    cubicTo(end-a-b+circle*b,deep,end-a,deep-b+circle*b,end-a,deep-b)
+    lineTo(end-a,a)
+    cubicTo(end-a,a-circle*a,end-circle*a,0f,end,0f)
+    close()
 }

@@ -19,16 +19,22 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage), Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage), Side Note, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
@@ -104,6 +110,46 @@ fun ButtonPage(b:Button) {
             }
         }
         item { Note(string(R.string.double_note)) }
+    }
+}
+
+// "Side Note": its switch and height, disabled while off; the real note shows as either changes (ButtonService).
+@Composable
+fun NotePage() {
+    val c = context()
+    val on = c.sideNote()
+    val at = c.sideNoteAt()
+
+    Screen(string(R.string.side_note)) {
+        item { Noted(on,at,centred) }
+        item { MainSwitch(string(R.string.use_side_note),on) { c.prefs.edit().putBoolean("sideNote",it).apply() } }
+        item { Position(at,on) { c.prefs.edit().putInt("sideNoteAt",it).apply() } }
+        item { Note(string(R.string.side_note_note)) }
+    }
+}
+
+// The note's height: a card with title and value, the slider, and its ends below, as Kinn's.
+@Composable
+private fun Position(at:Int, enabled:Boolean, change:(Int)->Unit) {
+    val colors = MaterialTheme.colorScheme
+    val title = string(R.string.position)
+    val shown = stringResource(R.string.percent,at)
+    // The thumb follows the finger itself; saved values snap to whole percents.
+    var drag by remember { mutableStateOf<Float?>(null) }
+    Surface(shape=RoundedCornerShape(28.dp),color=colors.surfaceBright) {
+        Column(Modifier.padding(18.dp).alpha(if(enabled) 1f else .38f),Arrangement.spacedBy(12.dp)) {
+            Row {
+                Text(title,Modifier.weight(1f),style=MaterialTheme.typography.bodyLarge)
+                Text(shown,color=colors.primary,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyLarge)
+            }
+            Slider(drag ?: at.toFloat(),{ drag=it; it.roundToInt().let { v -> if(v!=at) change(v) } },
+                Modifier.semantics { contentDescription=title; stateDescription=shown },enabled,
+                valueRange=sideNoteRange.first.toFloat()..sideNoteRange.last.toFloat(),onValueChangeFinished={ drag=null })
+            Row {
+                Text(string(R.string.top),Modifier.weight(1f),colors.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
+                Text(string(R.string.bottom),color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
 

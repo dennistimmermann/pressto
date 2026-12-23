@@ -30,7 +30,7 @@ fun Settings() {
         }
         item {
             Section(string(R.string.behaviour),
-                { PrefSwitch(it,R.drawable.ic_label,string(R.string.label),"label",c.labelled(),string(R.string.label_summary)) },
+                { Link(it,R.drawable.ic_label,string(R.string.side_note),onOff(c.sideNote()),Page.Note) },
                 { Link(it,R.drawable.ic_grid_view,string(R.string.off_apps),if(apps==0) string(R.string.none) else pluralStringResource(R.plurals.apps,apps,apps),Page.Apps) },
             )
         }
