@@ -76,7 +76,7 @@ private fun Ready() {
     val c = context()
     val nav = LocalNav.current
     Flow(null,string(R.string.done),{ Setup.finish(c); nav.reset(Page.Settings) },art={ Header(null,string(R.string.ready),string(R.string.ready_text)) }) {
-        Section(string(R.string.double_tap),*doubles.map { t -> @Composable { s:ListItemShapes -> Item(s,t.button.icon,string(t.button.title),string(c.action(t).title)) } }.toTypedArray())
+        Section(string(R.string.double_tap),*Trigger.entries.filter { it.taps==2 }.map { t -> @Composable { s:ListItemShapes -> Item(s,t.button.icon,string(t.button.title),string(c.action(t).title)) } }.toTypedArray())
     }
 }
 

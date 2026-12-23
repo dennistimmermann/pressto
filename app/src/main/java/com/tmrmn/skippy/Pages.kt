@@ -48,9 +48,6 @@ import kotlin.math.roundToInt
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
-val doubles = Trigger.entries.filter { it.taps==2 }
-val triples = Trigger.entries.filter { it.taps==3 }
-val longs = Trigger.entries.filter { it.taps==1 }
 
 private class App(val name:String, val pkg:String, val icon:ImageBitmap)
 

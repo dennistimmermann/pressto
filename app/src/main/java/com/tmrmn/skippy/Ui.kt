@@ -111,9 +111,9 @@ private val typography = Typography().run { Typography(
     labelLarge.system("label-large"),labelMedium.system("label-medium"),labelSmall.system("label-small"),
 ) }
 
-// A switch with Android's ✓ and ✕ in its knob, as in Settings.
+// A switch with Android's ✓ and ✕ in its knob, as in Settings; without set it only shows its row's state.
 @Composable
-fun Switched(on:Boolean) = Switch(on,null,mute,thumbContent={
+fun Switched(on:Boolean, modifier:Modifier=mute, set:((Boolean)->Unit)?=null) = Switch(on,set,modifier,thumbContent={
     Icon(painterResource(if(on) R.drawable.ic_check else R.drawable.ic_close),null,Modifier.size(SwitchDefaults.IconSize))
 })
 
@@ -210,7 +210,7 @@ fun rowColors(color:Color=MaterialTheme.colorScheme.surfaceBright) = ListItemDef
 
 // A row's title in Settings' weight (Material's title medium, one step heavier than list items' default).
 @Composable
-private fun Title(text:String) = Text(text,style=MaterialTheme.typography.titleMedium)
+fun Title(text:String) = Text(text,style=MaterialTheme.typography.titleMedium)
 
 @Composable
 private fun Summary(text:String?):(@Composable ()->Unit)? = text?.let { { Text(it) } }
