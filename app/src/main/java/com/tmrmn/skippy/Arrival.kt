@@ -38,7 +38,7 @@ object Arrival {
     const val burst=500L            // the confetti shooting out
     const val confetti=burst+2100L  // then drifting down
     private const val height=48     // how far the page lifts, dp
-    private const val nudge=.25f    // how far of that a press knocks it
+    private const val nudge=.06f    // how far of that a press knocks it, about 3 dp
     private const val step=40L      // one level of the build-up without an envelope
     private const val peak=.35f     // the build-up's strength at its end; low, so the reveal stands out
     private const val rumble=60f    // the sweep's start, Hz (the Pixel 11 Pro's motor: 131 by itself, 50 to 165 possible)
@@ -115,9 +115,10 @@ fun unscaled(ms:Long) = (ms/ValueAnimator.getDurationScale()).toLong()
 
 // Kinn's streamers, the same ones every time: how far each flies from its end of Side Note (x along the edge, y away from it),
 // its spin in degrees, its size in dp and its colour.
-private class Streamer(val first:Boolean, val x:Float, val y:Float, val spin:Float, val w:Float, val h:Float, val colour:Color)
+// Noted (Graphics.kt) draws them too.
+class Streamer(val first:Boolean, val x:Float, val y:Float, val spin:Float, val w:Float, val h:Float, val colour:Color)
 private val colours = listOf(0xFFF5532E,0xFF415F91,0xFFE8B400,0xFF8E4A63,0xFFFFFFFF).map { Color(it) }
-private val streamers = Random(7).let { r -> List(40) { i ->
+val streamers = Random(7).let { r -> List(40) { i ->
     fun f(a:Float, b:Float) = a+(b-a)*r.nextFloat()
     Streamer(i%2==0,f(30f,200f),f(120f,320f),f(180f,900f),f(6f,9f),f(12f,18f),colours[i%colours.size])
 } }

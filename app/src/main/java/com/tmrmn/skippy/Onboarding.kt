@@ -74,11 +74,12 @@ private fun Welcome(start:()->Unit) = Flow(listOf(true,false),string(R.string.ge
 }
 
 // The last page: two presses of a volume button, however far apart, knock on it and set off the arrival (Arrival.kt), then Settings
-// follows, at once when the arrival is skipped. No action runs. Below, what each button's double tap does.
+// follows, at once when the arrival is skipped. No action runs.
 @Composable
 private fun Ready() {
     val c = context()
     val nav = LocalNav.current
+    val colors = MaterialTheme.colorScheme
     // Saved, so a rotation midway plays the arrival again instead of asking for more presses.
     var presses by rememberSaveable { mutableIntStateOf(0) }
     val arriving = presses>1
@@ -99,8 +100,11 @@ private fun Ready() {
         leave()
     }
 
-    Flow(null,null,{},string(R.string.skip),{ if(!arriving) leave() },{ fade },art={ Header(null,string(R.string.ready),string(if(presses==0) R.string.ready_text else R.string.ready_again)) }) {
-        Section(string(R.string.double_tap),*Trigger.entries.filter { it.taps==2 }.map { t -> @Composable { s:ListItemShapes -> Item(s,t.button.icon,string(t.button.title),string(c.action(t).title)) } }.toTypedArray())
+    Flow(null,null,{},string(R.string.skip),{ if(!arriving) leave() },{ fade },art={
+        Noted(true,c.sideNoteAt(),c.sideNoteLeft(),Modifier.align(Alignment.CenterHorizontally).padding(vertical=8.dp),party=true)
+    }) {
+        Header(null,string(R.string.ready),string(R.string.ready_text))
+        Notice(string(if(presses==0) R.string.press else R.string.press_again),string(R.string.press_text),colors.primaryContainer,colors.onPrimaryContainer)
     }
 }
 
