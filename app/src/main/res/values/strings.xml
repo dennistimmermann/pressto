@@ -28,6 +28,7 @@
  <string name="previous_app">Previous app</string>
  <string name="volume_summary">Only the volume, so the button reacts at once</string>
  <string name="double_note">Press the button twice quickly. Single presses, holding and three or more presses still change the volume, a moment later than usual, because %1$s waits to see whether it is a double tap.</string>
+ <string name="action">Action</string>
  <string name="vibration">Vibration</string>
  <string name="vibration_note">Plays when a double tap on %2$s runs its action. Android’s own vibration settings still apply.</string>
  <string name="tick">Tick</string>

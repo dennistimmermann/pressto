@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,8 +51,8 @@ fun context():Context {
     return LocalContext.current
 }
 
-// Every screen. A button's pages carry their Button, the one for its action first; Agree is the standalone disclosure (StepPage).
-enum class Page(val button:Button?=null) { Welcome, Settings, Up(Button.Up), Down(Button.Down), UpVibration(Button.Up), DownVibration(Button.Down), Note, Apps, Access, About, Agree }
+// Every screen. A button's pages carry their Button, its own first; Agree is the standalone disclosure (StepPage).
+enum class Page(val button:Button?=null) { Welcome, Settings, Up(Button.Up), Down(Button.Down), UpAction(Button.Up), DownAction(Button.Down), UpVibration(Button.Up), DownVibration(Button.Down), Note, Apps, Access, About, Agree }
 
 class Nav(private val stack:MutableState<List<Page>>) {
     val page get() = stack.value.last()
@@ -204,17 +205,17 @@ private fun Title(text:String) = Text(text,style=MaterialTheme.typography.titleM
 private fun Summary(text:String?):(@Composable ()->Unit)? = text?.let { { Text(it) } }
 
 @Composable
-fun Item(shapes:ListItemShapes, icon:Int?, title:String, summary:String?=null, onClick:(()->Unit)?=null) {
-    val leading:(@Composable ()->Unit)? = icon?.let { { Glyph(it) } }
+fun Item(shapes:ListItemShapes, icon:Int?, title:String, summary:String?=null, onClick:(()->Unit)?=null, enabled:Boolean=true) {
+    val leading:(@Composable ()->Unit)? = icon?.let { { Box(Modifier.alpha(if(enabled) 1f else .38f)) { Glyph(it) } } }
     if(onClick==null) SegmentedListItem(shapes,leadingContent=leading,supportingContent=Summary(summary),colors=rowColors()) { Title(title) }
-    else SegmentedListItem(onClick,shapes,leadingContent=leading,supportingContent=Summary(summary),colors=rowColors()) { Title(title) }
+    else SegmentedListItem(onClick,shapes,enabled=enabled,leadingContent=leading,supportingContent=Summary(summary),colors=rowColors()) { Title(title) }
 }
 
 // A row that opens another page.
 @Composable
-fun Link(shapes:ListItemShapes, icon:Int, title:String, summary:String?, page:Page) {
+fun Link(shapes:ListItemShapes, icon:Int, title:String, summary:String?, page:Page, enabled:Boolean=true) {
     val nav = LocalNav.current
-    Item(shapes,icon,title,summary,{ nav.open(page) })
+    Item(shapes,icon,title,summary,{ nav.open(page) },enabled)
 }
 
 // A page's main switch: a large tonal card.

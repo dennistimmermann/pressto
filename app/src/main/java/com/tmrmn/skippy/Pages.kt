@@ -34,7 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Vibration, Side Note, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: Volume up and Volume down (ButtonPage) with their Action and Vibration, Side Note, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
@@ -96,25 +96,37 @@ private fun Choices(options:List<Pair<Int,Int>>, selected:Int, pick:(Int)->Unit)
             supportingContent=if(summary==0) null else { { Text(string(summary)) } },colors=rowColors()) { Text(string(title)) }
     } }.toTypedArray(),modifier=Modifier.selectableGroup())
 
-// "Volume up" and "Volume down": what a double tap does (the button's pref, see action()).
+// "Volume up" and "Volume down": the button's action and vibration, each with its list. Plain volume runs nothing that could vibrate.
 @Composable
 fun ButtonPage(b:Button) {
     val c = context()
-    val picked = c.action(b)
-    val vibration = c.vibration(b).title
+    val action = c.action(b)
+    val vibration = c.vibration(b)
 
     Screen(string(b.title)) {
         item { Press(b,centred) }
-        // Plain volume runs nothing that could vibrate.
-        if(picked!=Action.Volume) item {
-            Section(null,{ Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration),if(b==Button.Up) Page.UpVibration else Page.DownVibration) })
+        item {
+            Section(null,
+                { Link(it,R.drawable.ic_touch_app,string(R.string.action),string(action.title),if(b==Button.Up) Page.UpAction else Page.DownAction) },
+                { Link(it,R.drawable.ic_vibration,string(R.string.vibration),string(vibration.title),if(b==Button.Up) Page.UpVibration else Page.DownVibration,action!=Action.Volume) },
+            )
         }
+        item { Note(string(R.string.double_note)) }
+    }
+}
+
+// A button's "Action": what a double tap does.
+@Composable
+fun ActionPage(b:Button) {
+    val c = context()
+    val picked = c.action(b)
+
+    Screen(string(R.string.action)) {
         item {
             Choices(Action.entries.map { it.title to if(it==Action.Volume) R.string.volume_summary else 0 },picked.ordinal) {
                 c.prefs.edit().putInt(b.pref,it).apply()
             }
         }
-        item { Note(string(R.string.double_note)) }
     }
 }
 
