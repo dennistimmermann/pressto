@@ -3,8 +3,9 @@
 package com.tmrmn.skippy
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -15,17 +16,21 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
@@ -106,34 +111,33 @@ private fun Ready() {
     }
 
     Flow(null,null,{},string(R.string.skip),{ if(!arriving) leave() },{ fade },art={
-        Header(null,string(R.string.ready),string(R.string.ready_text))
-        // Shares the room that is left evenly.
-        Spacer(Modifier.weight(1f))
-        Ask(presses,Modifier.align(Alignment.CenterHorizontally))
+        Header(null,string(R.string.ready))
+        Text(string(listOf(R.string.press,R.string.press_again,R.string.press_done)[presses]),Modifier.padding(horizontal=4.dp).semantics { liveRegion=LiveRegionMode.Polite },
+            color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.headlineSmall)
     }) {
-        Spacer(Modifier.weight(1f))
-        Noted(true,c.sideNoteAt(),c.sideNoteLeft(),Modifier.align(Alignment.CenterHorizontally),party=true)
+        Shapes(presses,Modifier.weight(1f))
     }
 }
 
-// The request, and a bar for each of the two presses that fills with it; as large and round as the picture (Art).
+// A slowly turning shape for each of the two presses, in the confetti's colours: its number, then a tick as the press fills it.
+// As large as the room left allows.
 @Composable
-private fun Ask(presses:Int, modifier:Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Surface(modifier.width(300.dp),shape=RoundedCornerShape(40.dp),color=colors.surfaceBright) {
-        Column(Modifier.heightIn(min=260.dp).padding(28.dp),Arrangement.SpaceBetween,Alignment.CenterHorizontally) {
-            Box(Modifier.size(72.dp).background(colors.secondaryContainer,RoundedCornerShape(24.dp)),Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_volume_up),null,Modifier.size(36.dp),colors.onSecondaryContainer)
-            }
-            Text(string(listOf(R.string.press,R.string.press_again,R.string.press_done)[presses]),Modifier.padding(vertical=12.dp).semantics { liveRegion=LiveRegionMode.Polite },
-                textAlign=TextAlign.Center,style=MaterialTheme.typography.headlineSmall.copy(lineBreak=LineBreak.Heading),fontWeight=FontWeight.SemiBold)
-            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                repeat(2) { i ->
-                    val full by animateFloatAsState(if(i<presses) 1f else 0f)
-                    Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(colors.surfaceContainerHighest)) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(full).background(colors.primary))
-                    }
-                }
+private fun Shapes(presses:Int, modifier:Modifier) = BoxWithConstraints(modifier.fillMaxWidth().clearAndSetSemantics {},Alignment.Center) {
+    val size = min(260.dp,min(maxWidth/1.55f,maxHeight/1.9f))
+    val angle by rememberInfiniteTransition().animateFloat(0f,360f,infiniteRepeatable(tween(24_000,easing=LinearEasing)))
+    val ground = MaterialTheme.colorScheme.surfaceContainer
+    val dark = isSystemInDarkTheme()
+
+    Box(Modifier.size(size*1.55f,size*1.9f)) {
+        listOf(MaterialShapes.Cookie12Sided to Alignment.TopStart,MaterialShapes.Cookie6Sided to Alignment.BottomEnd).forEachIndexed { i,(polygon,corner) ->
+            val shape = polygon.toShape()
+            val colour = palette[i]
+            val full by animateFloatAsState(if(i<presses) 1f else 0f,spring(Spring.DampingRatioMediumBouncy,Spring.StiffnessMediumLow))
+            Box(Modifier.size(size).align(corner),Alignment.Center) {
+                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ=angle }.background(lerp(ground,colour,.3f),shape))
+                Text("${i+1}",color=if(dark) lerp(colour,Color.White,.5f) else colour,fontSize=with(LocalDensity.current) { (size*.4f).toSp() },fontFamily=FontFamily.Default,fontWeight=FontWeight.ExtraBold)
+                Box(Modifier.fillMaxSize().graphicsLayer { scaleX=full; scaleY=full; rotationZ=angle }.background(colour,shape))
+                Icon(painterResource(R.drawable.ic_check),null,Modifier.size(size*.45f).graphicsLayer { scaleX=full; scaleY=full },Color.White)
             }
         }
     }
@@ -195,11 +199,11 @@ private fun Flow(progress:List<Boolean>?, primary:String?, onPrimary:()->Unit, s
 }
 
 @Composable
-private fun Header(icon:Int?, title:String, text:String) = Column(Modifier.padding(4.dp,4.dp,4.dp,0.dp),Arrangement.spacedBy(14.dp)) {
+private fun Header(icon:Int?, title:String, text:String?=null) = Column(Modifier.padding(4.dp,4.dp,4.dp,0.dp),Arrangement.spacedBy(14.dp)) {
     val colors = MaterialTheme.colorScheme
     if(icon!=null) Box(Modifier.size(64.dp).background(colors.secondaryContainer,RoundedCornerShape(20.dp)),Alignment.Center) {
         Icon(painterResource(icon),null,Modifier.size(32.dp),colors.onSecondaryContainer)
     }
     Text(title,Modifier.semantics { heading() },style=MaterialTheme.typography.displaySmall)
-    Text(text,color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodyLarge)
+    if(text!=null) Text(text,color=colors.onSurfaceVariant,style=MaterialTheme.typography.bodyLarge)
 }

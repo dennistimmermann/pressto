@@ -31,9 +31,10 @@ enum class Button(val key:Int, val title:Int) { Up(KeyEvent.KEYCODE_VOLUME_UP,R.
 // What runs an action: a button pressed twice, three times, or once and held (taps 1). pref keeps the Action's index, vibration
 // the Vibration's, app the preferred app's package, open that of the app Open app opens, on whether it is used.
 enum class Trigger(val button:Button, val taps:Int, val pref:String, val default:Action) {
+    // In the order shown.
+    UpLong(Button.Up,1,"upLong",Action.PlayPause), DownLong(Button.Down,1,"downLong",Action.PlayPause),
     Up(Button.Up,2,"up",Action.Next), Down(Button.Down,2,"down",Action.PreviousTrack),
-    UpTriple(Button.Up,3,"upTriple",Action.PlayPause), DownTriple(Button.Down,3,"downTriple",Action.PlayPause),
-    UpLong(Button.Up,1,"upLong",Action.PlayPause), DownLong(Button.Down,1,"downLong",Action.PlayPause);
+    UpTriple(Button.Up,3,"upTriple",Action.PlayPause), DownTriple(Button.Down,3,"downTriple",Action.PlayPause);
 
     val vibration = pref+"Vibration"
     val app = pref+"App"

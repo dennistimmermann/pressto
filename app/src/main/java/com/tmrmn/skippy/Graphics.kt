@@ -68,10 +68,9 @@ private fun DrawScope.phone(colors:ColorScheme, dark:Boolean) {
     listOf(58f to 40f,104f to 24f).forEach { (y,h) -> drawRoundRect(card,Offset(114f,y),Size(72f,h),CornerRadius(8f)) }
 }
 
-// "Side Note": the phone with the note, a line for its text, out at its height (%), or in the bezel while off. party: under the
-// arrival's streamers, smaller and spread over the whole picture, for onboarding's last page.
+// "Side Note": the phone with the note, a line for its text, out at its height (%), or in the bezel while off.
 @Composable
-fun Noted(on:Boolean, at:Int, left:Boolean, modifier:Modifier=Modifier, party:Boolean=false) {
+fun Noted(on:Boolean, at:Int, left:Boolean, modifier:Modifier=Modifier) {
     val out by animateFloatAsState(if(on) 1f else 0f)
     // As deep as the real one is at 36 dp.
     val radius = context().sideNoteRadius()*19/36f
@@ -83,11 +82,6 @@ fun Noted(on:Boolean, at:Int, left:Boolean, modifier:Modifier=Modifier, party:Bo
             drawPath(Path().apply { asAndroidPath().bulge(60f,60f,19*out,radius) },ground)
             drawRoundRect(ink.copy(out),Offset(20f,8f),Size(20f,3f),CornerRadius(1.5f))
         } }
-        if(party) for(s in streamers) {
-            val x = 300*(s.y-120)/200
-            val y = 44+212*at/100f+(30+s.x*.48f)*if(s.first) -1 else 1
-            rotate(s.spin*.3f,Offset(x,y)) { drawRoundRect(s.colour,Offset(x-s.w*.3f,y-s.h*.3f),Size(s.w*.6f,s.h*.6f),CornerRadius(s.w*.3f)) }
-        }
     }
 }
 

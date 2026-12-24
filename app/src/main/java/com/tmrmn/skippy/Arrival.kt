@@ -121,12 +121,11 @@ fun unscaled(ms:Long) = (ms/ValueAnimator.getDurationScale()).toLong()
 
 // Kinn's streamers, the same ones every time: how far each flies from its end of Side Note (x along the edge, y away from it),
 // its spin in degrees, its size in dp and its colour.
-// Noted (Graphics.kt) draws them too.
-class Streamer(val first:Boolean, val x:Float, val y:Float, val spin:Float, val w:Float, val h:Float, val colour:Color)
-private val colours = listOf(0xFFF5532E,0xFF415F91,0xFFE8B400,0xFF8E4A63,0xFFFFFFFF).map { Color(it) }
-val streamers = Random(7).let { r -> List(40) { i ->
+private class Streamer(val first:Boolean, val x:Float, val y:Float, val spin:Float, val w:Float, val h:Float, val colour:Color)
+val palette = listOf(0xFFF5532E,0xFF415F91,0xFFE8B400,0xFF8E4A63,0xFFFFFFFF).map { Color(it) }
+private val streamers = Random(7).let { r -> List(40) { i ->
     fun f(a:Float, b:Float) = a+(b-a)*r.nextFloat()
-    Streamer(i%2==0,f(30f,200f),f(120f,320f),f(180f,900f),f(6f,9f),f(12f,18f),colours[i%colours.size])
+    Streamer(i%2==0,f(30f,200f),f(120f,320f),f(180f,900f),f(6f,9f),f(12f,18f),palette[i%palette.size])
 } }
 
 // Over every page, so it flies on as Settings follows: rounded streamers shoot out of Side Note's two ends, apart and into the

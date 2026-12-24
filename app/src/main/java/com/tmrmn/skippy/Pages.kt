@@ -265,7 +265,7 @@ fun PlacePage() {
 }
 
 // The answers to its colours (pref "sideNoteColours", see colours()).
-private val colourings = listOf(R.string.standard,R.string.wallpaper,R.string.custom)
+private val colourings = listOf(R.string.standard,R.string.wallpaper_colours,R.string.custom)
 private fun Context.colouring() = colourings.getOrElse(prefs.getInt("sideNoteColours",0)) { colourings[0] }
 // The answers to the swatches' mode, in the order shown, as pref "sideNoteMode" values (see swatchDark()).
 private val swatchModes = listOf(R.string.light to 1,R.string.dark to 2,R.string.system to 0)
@@ -284,8 +284,8 @@ fun ColoursPage() {
     Screen(string(R.string.colours),aside=true) {
         item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
         item {
-            Segments(colourings,mode) {
-                if(it==mode) return@Segments
+            Choices(colourings.map { it to 0 },mode) {
+                if(it==mode) return@Choices
                 val e = prefs.edit().putInt("sideNoteColours",it)
                 // The first Custom starts from the colours shown now; after that it keeps its own, also while unused.
                 if(it==2 && !prefs.contains(parts[0].first+hsl[0])) c.colours().toList().forEachIndexed { i,colour ->
