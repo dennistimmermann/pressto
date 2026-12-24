@@ -3,7 +3,6 @@
 package com.tmrmn.skippy
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.InlineTextContent
@@ -70,21 +69,16 @@ val Trigger.title get() = when(taps) { 2 -> R.string.double_tap; 3 -> R.string.t
 private val Trigger.icon get() = when(taps) { 2 -> R.drawable.ic_double; 3 -> R.drawable.ic_triple; else -> R.drawable.ic_long }
 
 // "Gestures": a card per button that unfolds, each on its own, to its three gestures. A gesture opens its page, its switch turns
-// it on or off; the button lists those that are on. The cards are joined as a section's rows, and part while one is unfolded.
+// it on or off; the button lists those that are on. The cards sit closer than sections do, as a pair.
 @Composable
-private fun Gestures() = Column {
+private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
     val c = context()
-    val open = Button.entries.map { rememberSaveable { mutableStateOf(false) } }
-    val joined = open.none { it.value }
-    val gap by animateDpAsState(if(joined) ListItemDefaults.SegmentedGap else 8.dp)
     Heading(string(R.string.gestures))
-    Spacer(Modifier.height(ListItemDefaults.SegmentedGap))
-    Button.entries.forEachIndexed { i,b ->
+    Button.entries.forEach { b -> Column {
         val triggers = Trigger.entries.filter { it.button==b }
-        var open by open[i]
+        var open by rememberSaveable { mutableStateOf(false) }
         val turn by animateFloatAsState(if(open) 180f else 0f)
-        if(i>0) Spacer(Modifier.height(gap))
-        SegmentedListItem({ open=!open },rounded(!joined || i==0,!open && (!joined || i==Button.entries.lastIndex)),
+        SegmentedListItem({ open=!open },segment(0,if(open) triggers.size+1 else 1),
             Modifier.semantics { if(open) collapse { open=false; true } else expand { open=true; true } },
             leadingContent={ Glyph(b.icon) },
             // It stays while unfolded, so nothing in this row moves.
@@ -96,7 +90,7 @@ private fun Gestures() = Column {
                 triggers.forEachIndexed { i,t -> Gesture(segment(i+1,triggers.size+1),t) }
             }
         }
-    }
+    } }
 }
 
 // The gestures' symbols, each with its action, in one line.
@@ -105,7 +99,7 @@ private fun Summary(used:List<Trigger>) {
     val c = context()
     val text = buildAnnotatedString {
         used.forEachIndexed { i,t ->
-            if(i>0) append("\u2003")
+            if(i>0) append(", ")
             appendInlineContent(t.name,string(t.title))
             append("\u00A0"+string(c.action(t).title))
         }

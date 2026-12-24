@@ -5,7 +5,6 @@ package com.tmrmn.skippy
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -14,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -192,16 +189,6 @@ fun Screen(title:String, gap:Dp=12.dp, lockup:Boolean=false, aside:Boolean=false
 // Segment shapes by position; a selected or checked row keeps its shape, so a group's outline stays put.
 @Composable
 fun segment(i:Int, n:Int) = ListItemDefaults.segmentedShapes(i,n).let { it.copy(selectedShape=it.shape) }
-
-// A segment whose top and bottom corners turn between a group's outer and inner ones.
-@Composable
-fun rounded(top:Boolean, bottom:Boolean):ListItemShapes {
-    val (outer,inner) = with(LocalDensity.current) { listOf(segment(0,1),segment(1,3)).map { (it.shape as CornerBasedShape).topStart.toPx(Size.Zero,this) } }
-    val above by animateFloatAsState(if(top) outer else inner)
-    val below by animateFloatAsState(if(bottom) outer else inner)
-    val shape = RoundedCornerShape(above,above,below,below)
-    return segment(1,3).copy(shape=shape,selectedShape=shape)
-}
 
 @Composable
 // Starts 24 dp from the screen edge, like Settings' headings.
