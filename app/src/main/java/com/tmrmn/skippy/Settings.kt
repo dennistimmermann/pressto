@@ -11,7 +11,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -20,7 +19,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 
 // The main screen: sections Gestures, Behaviour, Extras, Permissions and About, under a notice while Skippy's service is off.
 @Composable
@@ -68,10 +66,6 @@ private val Trigger.icon get() = when(taps) { 2 -> R.drawable.ic_double; 3 -> R.
 @Composable
 private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
     val c = context()
-    // The icon, title and arrow share a line of their own height, so they stay put while the list of gestures, right under the title, folds away.
-    val text = with(LocalDensity.current) { MaterialTheme.typography.titleMedium.lineHeight.toDp() }
-    val height = max(40.dp,text)
-    val line = Modifier.height(height)
     Heading(string(R.string.gestures))
     Button.entries.forEach { b -> Column {
         val triggers = Trigger.entries.filter { it.button==b }
@@ -80,12 +74,13 @@ private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) 
         val used = triggers.filter { c.used(it) }.map { stringResource(R.string.pair,string(it.title),string(c.action(it).title)) }
         SegmentedListItem({ open=!open },segment(0,if(open) triggers.size+1 else 1),
             Modifier.semantics { if(open) collapse { open=false; true } else expand { open=true; true } },
-            leadingContent={ Box(line,Alignment.Center) { Glyph(b.icon) } },
-            trailingContent={ Box(line,Alignment.Center) { Icon(painterResource(R.drawable.ic_expand),null,Modifier.rotate(turn)) } },
-            verticalAlignment=Alignment.Top,colors=rowColors()) {
-            Column {
-                Box(line,Alignment.CenterStart) { Title(string(b.title)) }
-                AnimatedVisibility(!open,Modifier.offset(y=(text-height)/2)) {
+            leadingContent={ Glyph(b.icon) },
+            trailingContent={ Icon(painterResource(R.drawable.ic_expand),null,Modifier.rotate(turn)) },
+            verticalAlignment=Alignment.CenterVertically,colors=rowColors()) {
+            // Not supportingContent, which can't fold away: the row would jump to its new height. The padding makes it as high as a row with one.
+            Column(Modifier.padding(vertical=4.dp)) {
+                Title(string(b.title))
+                AnimatedVisibility(!open) {
                     Text(used.joinToString("\n").ifEmpty { onOff(false) },color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
                 }
             }
