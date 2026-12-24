@@ -47,7 +47,8 @@ import kotlin.math.roundToInt
 // Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Position, Corners, Colours and Timeout, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
-val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
+// Arrows: Android's two loudspeakers look the same at the size of a text.
+val Button.icon get() = if(this==Button.Up) R.drawable.ic_arrow_upward else R.drawable.ic_arrow_downward
 
 private class App(val name:String, val pkg:String, val icon:ImageBitmap)
 
@@ -126,7 +127,7 @@ fun TriggerPage(t:Trigger) {
         else -> R.string.use_long to R.string.long_note
     }
 
-    Screen(stringResource(R.string.pair,string(t.button.title),string(t.title))) {
+    Screen(stringResource(R.string.pair,string(t.title),string(t.button.title))) {
         item { Press(t.button,centred,t.taps) }
         item { MainSwitch(string(use),on) { c.prefs.edit().putBoolean(t.on,it).apply() } }
         item {

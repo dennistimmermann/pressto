@@ -68,23 +68,22 @@ fun Settings() {
 val Trigger.title get() = when(taps) { 2 -> R.string.double_tap; 3 -> R.string.triple_tap; else -> R.string.long_press }
 private val Trigger.icon get() = when(taps) { 2 -> R.drawable.ic_double; 3 -> R.drawable.ic_triple; else -> R.drawable.ic_long }
 
-// "Gestures": a card per button that unfolds, each on its own, to its three gestures. A gesture opens its page, its switch turns
-// it on or off; the button lists those that are on. The cards sit closer than sections do, as a pair.
+// "Gestures": a card per gesture that unfolds, each on its own, to the two buttons. A button opens its page, its switch turns
+// it on or off; the gesture lists those that are on. The cards sit closer than sections do, as a group.
 @Composable
 private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
     val c = context()
     Heading(string(R.string.gestures))
-    Button.entries.forEach { b -> Column {
-        val triggers = Trigger.entries.filter { it.button==b }
+    Trigger.entries.groupBy { it.taps }.values.forEach { triggers -> Column {
         var open by rememberSaveable { mutableStateOf(false) }
         val turn by animateFloatAsState(if(open) 180f else 0f)
         SegmentedListItem({ open=!open },segment(0,if(open) triggers.size+1 else 1),
             Modifier.semantics { if(open) collapse { open=false; true } else expand { open=true; true } },
-            leadingContent={ Glyph(b.icon) },
+            leadingContent={ Glyph(triggers[0].icon) },
             // It stays while unfolded, so nothing in this row moves.
             supportingContent={ Summary(triggers.filter { c.used(it) }) },
             trailingContent={ Icon(painterResource(R.drawable.ic_expand),null,Modifier.rotate(turn)) },
-            colors=rowColors()) { Title(string(b.title)) }
+            colors=rowColors()) { Title(string(triggers[0].title)) }
         AnimatedVisibility(open) {
             Column(Modifier.padding(top=ListItemDefaults.SegmentedGap),Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 triggers.forEachIndexed { i,t -> Gesture(segment(i+1,triggers.size+1),t) }
@@ -93,20 +92,20 @@ private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) 
     } }
 }
 
-// The gestures' symbols, each with its action, in one line.
+// The buttons' symbols, each with its action, in one line.
 @Composable
 private fun Summary(used:List<Trigger>) {
     val c = context()
     val text = buildAnnotatedString {
         used.forEachIndexed { i,t ->
             if(i>0) append(", ")
-            appendInlineContent(t.name,string(t.title))
+            appendInlineContent(t.name,string(t.button.title))
             append("\u00A0"+string(c.action(t).title))
         }
         if(used.isEmpty()) append(onOff(false))
     }
     Text(text,maxLines=1,overflow=TextOverflow.Ellipsis,inlineContent=used.associate { t ->
-        t.name to InlineTextContent(Placeholder(18.sp,18.sp,PlaceholderVerticalAlign.TextCenter)) { Icon(painterResource(t.icon),it,Modifier.fillMaxSize()) }
+        t.name to InlineTextContent(Placeholder(18.sp,18.sp,PlaceholderVerticalAlign.TextCenter)) { Icon(painterResource(t.button.icon),it,Modifier.fillMaxSize()) }
     })
 }
 
@@ -115,13 +114,14 @@ private fun Summary(used:List<Trigger>) {
 private fun Gesture(shapes:ListItemShapes, t:Trigger) {
     val c = context()
     val nav = LocalNav.current
-    val title = string(t.title)
+    val title = string(t.button.title)
+    val name = stringResource(R.string.pair,string(t.title),title)
     SegmentedListItem({ nav.open(t.page()) },shapes,
-        leadingContent={ Box(Modifier.size(40.dp),Alignment.Center) { Icon(painterResource(t.icon),null) } },
+        leadingContent={ Box(Modifier.size(40.dp),Alignment.Center) { Icon(painterResource(t.button.icon),null) } },
         supportingContent={ Text(string(c.action(t).title)) },
         trailingContent={ Row(Modifier.height(32.dp),Arrangement.spacedBy(16.dp),Alignment.CenterVertically) {
             VerticalDivider()
-            Switched(c.used(t),Modifier.semantics { contentDescription=title }) { c.prefs.edit().putBoolean(t.on,it).apply() }
+            Switched(c.used(t),Modifier.semantics { contentDescription=name }) { c.prefs.edit().putBoolean(t.on,it).apply() }
         } },
         colors=rowColors()) { Title(title) }
 }
