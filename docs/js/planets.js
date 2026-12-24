@@ -8,8 +8,13 @@ class Planets extends Site {
     [0.5, 0.5, 0.33, 0.42, -0.42, 0.8, 0.2],
     [0.5, 0.5, 0.33, 0.42, 0.42, 0.78, 0.8],
     [0.5, 0.5, 0.33, 1, 0, 0.82, 0.3],
+    [0.5, 0.5, 0.33, 0.42, -0.3, 0.72, 0.2],
+    [0.42, 1.95, 0.4, 0.42, 0.2, 0.5, 0.5],
+    [0.5, 0.5, 0.33, 1, 0, 0.75, 0.75],
     [0.5, 0.5, 0.35, 1, 0, 0.3, 0.9],
   ];
+  // On phones it rises from below here, clear of the words.
+  low = { 5: [0.3, 1.04, 0.4, 0.42, -0.3, 0.5, 0.7], 7: [0.3, 1.04, 0.4, 0.42, 0.3, 0.2, 0.7] };
   init() {
     this.pts = [];
     const n = 3800;
@@ -19,6 +24,7 @@ class Planets extends Site {
         a = i * 2.399963;
       this.pts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
     }
+    this.narrow = this.sky.map((row, i) => this.low[i] || row);
     this.push = 0;
     this.flood = 0;
     setInterval(() => {
@@ -38,16 +44,16 @@ class Planets extends Site {
   draw(g, w, h, t) {
     const still = this.mq.matches,
       dt = Math.min(0.1, Math.max(0, t - this.prev)),
-      p = Math.max(0, Math.min(5, this.prog())),
-      c = this.mix(this.sky, p),
-      hi = this.lime,
+      p = Math.max(0, Math.min(LAST, this.prog())),
       n = w < 760,
+      c = this.mix(n ? this.narrow : this.sky, p),
+      hi = this.lime,
       ink = '#17121F',
       clamp = (v) => Math.max(0, Math.min(1, v));
     this.prev = t;
     const R = Math.min(c[2] * h, w * (p < 1 ? 0.95 - 0.51 * p : 0.44)),
       cx = c[0] * w,
-      cy = c[1] * h + (n && p > 4 ? (p - 4) * h * 0.22 : 0);
+      cy = c[1] * h + (n && p > LAST - 1 ? (p - LAST + 1) * h * 0.22 : 0);
     // The light: the pointer, or its resting place for this screen.
     const free = this.mx < 0,
       gx = free ? c[5] * w + Math.sin(t * 0.3) * 26 * !still : this.mx,
@@ -128,12 +134,26 @@ class Planets extends Site {
     };
     // Torch: a still grid that only shows where light or a press reaches it.
     const gap = Math.max(17, w / 78),
-      reach = Math.min(w, h) * 0.4;
+      reach = Math.min(w, h) * 0.4,
+      show = Math.max(0, 1 - Math.abs(p - SIDE - 1) * 1.6),
+      half = n ? w * 0.31 : Math.min(h * 0.35, w * 0.24),
+      ox = n ? w * 0.38 : w * 0.6,
+      oy = n ? h * 0.31 : h * 0.5;
     for (let y = gap / 2; y < h; y += gap)
       for (let x = gap / 2; x < w; x += gap) {
         if (Math.hypot(x - cx, y - cy) < R + 8) continue;
         const l = Math.max(0, 1 - Math.hypot(x - LX, y - LY) / reach),
           v = Math.min(0.99, l * l * 0.85 + F * 0.42 * (0.75 + 0.25 * Math.sin(x * 0.01 + y * 0.013 + t * 0.5)));
+        // The song's cover, printed on the grid; the next one spreads from the buttons.
+        const X = (x - ox) / half,
+          Y = (y - oy) / half;
+        if (show && Math.max(Math.abs(X), Math.abs(Y)) < 1) {
+          const f = still ? 1 : clamp(((t - this.sang) * 900 - Math.hypot(w - x, h / 2 - y)) / 160),
+            u = (covers[this.was](X, Y) * (1 - f) + covers[this.song](X, Y) * f) * show,
+            flash = 4 * f * (1 - f) * show;
+          this.dot(this.colour(Math.max(v, 0.22 * show + u * 0.77), flash), x, y, Math.max(0.9 + v * 2, gap * (0.07 * show + 0.36 * u)));
+          continue;
+        }
         paint(x, y, v, 0.9 + v * 2);
       }
     // Eclipse: the light falls on the planet from wherever it is. The middle stays dark for the words.

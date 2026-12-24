@@ -41,7 +41,7 @@ async function start(file, size, options = {}) {
         const r = document.createRange(); r.selectNodeContents(e);
         return [...r.getClientRects()].map((box) => [e.textContent, box]);
       });
-      return ['.hint:not(.out)', '.key.up', '.key.down', '.law', '.top'].flatMap((q) => [...document.querySelectorAll(q)].flatMap((o) => words.filter(([, box]) => hit(box, o.getBoundingClientRect())).map(([text]) => `${q} on "${text}"`)));
+      return ['.note:not(.out)', '.hint:not(.out)', '.key.up', '.key.down', '.law', '.top'].flatMap((q) => [...document.querySelectorAll(q)].flatMap((o) => words.filter(([, box]) => hit(box, o.getBoundingClientRect())).map(([text]) => `${q} on "${text}"`)));
     });
     check(!covered.length, `${name}: nothing covers the words ${what} ${covered}`);
   };
@@ -56,11 +56,19 @@ async function start(file, size, options = {}) {
     check(Math.abs(await screen() - at) < .02, `${name}: ${taps ? taps + ' taps' : 'long press'} opens its screen, note "${await page.textContent('.hint')}"`);
     await shot(at);
   }
-  for (const n of [4, 5]) {
+  for (const n of [4, 5, 6, 7, 8]) {
     await page.evaluate((n) => { const s = document.querySelector('.screens'); s.scrollTo({ top: n * s.clientHeight, behavior: 'instant' }); }, n);
-    await page.waitForTimeout(options.reducedMotion ? 300 : 3000);
+    await page.waitForTimeout(options.reducedMotion ? 600 : 3000);
     await shot(n);
     const free = await page.evaluate(() => [...document.querySelectorAll('.law a')].every((a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === a; }));
+    await clear(`on screen ${n}`);
+    if (n > 4 && n < 8) {
+      const title = () => page.textContent('.note b'), before = await title();
+      for (let i = 0; i < 2; i++) { await key.click(); await page.waitForTimeout(60); }
+      await page.waitForTimeout(1300);
+      check(await title() !== before && Math.abs(await screen() - n) < .02, `${name}: a double tap on screen ${n} plays the next song, ${before} > ${await title()}`);
+      await shot(n + 'b');
+    }
     check(free, `${name}: legal links can be reached on screen ${n}`);
   }
 

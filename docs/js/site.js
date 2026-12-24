@@ -4,6 +4,18 @@ const actions = [
   [['skip a song', 'Next track'], ['take a screenshot', 'Screenshot'], ['open an app', 'Open app'], ['switch to vibrate', 'Vibrate']],
   [['turn on the flashlight', 'Flashlight'], ['go back a song', 'Previous track'], ['open your notifications', 'Notifications'], ['pause a podcast', 'Pause']],
 ];
+// Made-up songs for Side Note.
+const songs = [['Night Bus Home', 'Velvet Static'], ['Soft Landing', 'Paper Satellite'], ['Left on Loop', 'Mira Holm'], ['Almost Sunday', 'Kite Season']];
+// Their covers: how bright each is at a point, x and y from -1 to 1.
+const covers = [
+  (x, y) => step(.72 - Math.hypot(x + .08, y)) * (1 - step(.6 - Math.hypot(x - .24, y + .16))),
+  (x, y) => (.5 + .5 * Math.cos(15 * Math.hypot(x, y - .8))) * step(1.75 - Math.hypot(x, y - .8)),
+  (x, y) => { const d = Math.hypot(x, y); return (.5 + .5 * Math.cos(2 * Math.atan2(y, x) + 11 * d)) * step(.92 - d); },
+  (x, y) => (y < .2 ? step(.62 - Math.hypot(x, y - .2)) : (.5 + .5 * Math.cos((y - .32) * 24)) * step(1.05 - Math.abs(x) - (y - .2) * .5)),
+];
+const step = (v) => Math.max(0, Math.min(1, v * 9 + .5));
+// The screens with Side Note, and the last one.
+const SIDE = 5, LAST = 8;
 const $ = (query) => document.querySelector(query);
 
 // The start page without its picture, which Planets and Sand draw: init(), draw(), pinged() after the headline's ping, tapped()
@@ -25,11 +37,18 @@ class Site {
   beat = 0;
   since = 0;
   prev = 0;
+  look = 0;
+  song = 0;
+  was = 0;
+  sang = -9;
+  at = .2;
+  playing = true;
+  said = '';
   state = { note: 'Try me', on: true, apart: false, dots: 0, k: 0, fade: 1 };
 
   start() {
     this.init();
-    this.sc.addEventListener('scroll', () => this.kick(), { passive: true });
+    this.sc.addEventListener('scroll', () => { this.enter(); this.kick(); }, { passive: true });
     this.sc.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') [this.mx, this.my] = [e.clientX, e.clientY]; });
     this.sc.addEventListener('pointerleave', () => { this.mx = this.my = -999; });
     for (const [name, key] of Object.entries(this.keys)) {
@@ -41,7 +60,9 @@ class Site {
       key.addEventListener('click', (e) => { if (e.detail === 0) this.act(name, 2); });
     }
     $('.top .lockup').addEventListener('click', (e) => { e.preventDefault(); this.go(0); });
-    addEventListener('resize', () => this.kick());
+    addEventListener('resize', () => { this.write(); this.kick(); });
+    this.write();
+    setInterval(() => this.play(), 250);
 
     setInterval(() => { if (this.goal() > .6 && this.state.on && this.state.note === 'Try me') this.set({ on: false }); }, 400);
     // Pressto, Press to, a ping from the gap, then one dot after another.
@@ -95,6 +116,7 @@ class Site {
   }
   // n: 0 for a long press, else the number of taps.
   act(name, n) {
+    if (this.look) return this.control(name, n);
     if (n !== 1) {
       const at = [1, 0, 2, 3][n], here = Math.round(this.goal()) === at;
       this.tap(name);
@@ -106,6 +128,76 @@ class Site {
     clearTimeout(this.back);
     this.back = setTimeout(() => this.set({ on: false }), 2600);
   }
+
+  // Side Note: which of its screens is open, and the note sliding out once it is.
+  enter() {
+    const n = Math.round(this.goal()), look = n >= SIDE && n < LAST ? n - SIDE + 1 : 0, note = $('.note');
+    if (look === this.look) return;
+    this.look = look;
+    this.since = this.sang = this.now();
+    this.root.classList.toggle('noted', look > 0);
+    note.classList.add('out');
+    clearTimeout(this.entering);
+    if (look) this.entering = setTimeout(() => { note.dataset.look = look; this.said = ''; this.write(); note.classList.remove('out'); }, 380);
+  }
+  // On its screens the buttons control the music.
+  control(name, n) {
+    if (n !== 1) this.tap(name);
+    if (n === 2) return this.next(name === 'Up' ? 1 : 3);
+    if (n === 0) this.playing = !this.playing;
+    this.said = n === 0 ? '' : n === 1 ? (name === 'Up' ? 'Louder' : 'Quieter') : 'Flashlight';
+    this.change();
+    clearTimeout(this.saying);
+    if (this.said) this.saying = setTimeout(() => { this.said = ''; this.change(); }, 1800);
+  }
+  next(by) {
+    clearTimeout(this.saying);
+    this.said = '';
+    this.was = this.song;
+    this.song = (this.song + by) % songs.length;
+    this.sang = this.now();
+    this.at = 0;
+    this.playing = true;
+    this.change();
+  }
+  play() {
+    if (!this.look || !this.playing) return;
+    this.at = Math.min(1, this.at + .004);
+    $('.note').style.setProperty('--at', this.at);
+    if (!this.mq.matches && !this.said && this.now() - this.sang > 6) this.next(1);
+  }
+  change() {
+    const note = $('.note');
+    note.classList.add('changing');
+    clearTimeout(this.changed);
+    this.changed = setTimeout(() => { this.write(); note.classList.remove('changing'); }, this.mq.matches ? 0 : 280);
+    this.kick();
+  }
+  write() {
+    const note = $('.note'), [title, artist] = this.said ? [this.said, ''] : songs[this.song], b = note.querySelector('b');
+    note.classList.toggle('name', !!this.said);
+    b.textContent = title;
+    note.querySelector('span').textContent = artist;
+    note.style.setProperty('--at', this.at);
+    // As in the app: a triangle says that it now plays.
+    note.querySelector('path').setAttribute('d', this.playing ? 'M8 5v14l11-7z' : 'M6 5h4v14H6zM14 5h4v14h-4z');
+    // As type alone, the title fills the height.
+    b.style.fontSize = '';
+    if (note.dataset.look === '3') {
+      b.style.fontSize = '100px';
+      const room = note.clientHeight * .98 / b.offsetHeight * 100;
+      b.style.fontSize = Math.min(room, note.clientHeight * .24, innerWidth * .2) + 'px';
+    }
+    const c = note.querySelector('canvas'), g = c.getContext('2d'), n = 17, size = c.width = c.height = 510, gap = size / n;
+    for (let i = 0; i < n * n; i++) {
+      const x = (i % n + .5) * gap, y = (Math.floor(i / n) + .5) * gap, u = covers[this.song](x / size * 2 - 1, y / size * 2 - 1);
+      g.fillStyle = this.colour(.25 + u * .74, 0);
+      g.beginPath();
+      g.arc(x, y, gap * (.08 + .36 * u), 0, 6.2832);
+      g.fill();
+    }
+  }
+
   swap(k) {
     this.k = k % 4;
     this.since = this.now();

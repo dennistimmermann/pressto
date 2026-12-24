@@ -8,6 +8,9 @@ class Sand extends Site {
     [0.66, 0.5, 0.44, 1, 0.82, 0.3],
     [0.66, 0.5, 0.44, 1, 0.5, 0.8],
     [0.66, 0.5, 0.44, 1, 0.8, 0.25],
+    [0.92, 0.5, 0.46, 1, 0.6, 0.25],
+    [0.6, 0.5, 0.44, 1, 0.7, 0.3],
+    [0.92, 0.5, 0.46, 1, 0.6, 0.75],
     [0.5, 0.5, 0.5, 1, 0.3, 0.85],
   ];
   small = [
@@ -16,6 +19,9 @@ class Sand extends Site {
     [0.45, 0.35, 0.4, 1, 0.3, 0.2],
     [0.45, 0.35, 0.4, 1, 0.6, 0.5],
     [0.45, 0.35, 0.4, 1, 0.7, 0.2],
+    [0.86, 0.345, 0.6, 1, 0.4, 0.2],
+    [0.37, 0.35, 0.4, 1, 0.5, 0.2],
+    [0.86, 0.345, 0.6, 1, 0.4, 0.5],
     [0.5, 0.8, 0.6, 1, 0.3, 0.7],
   ];
   // When a gesture is complete, per screen: a long press on release, taps on the last one.
@@ -60,7 +66,7 @@ class Sand extends Site {
       if (Math.random() < Math.exp(-((r / 0.92) ** 3))) return [Math.cos(f) * r, Math.sin(f) * r];
     }
   }
-  // Distance to what a press looks like on this screen: a long pill, two rounds, three rounds, play, the phone.
+  // Distance to what a press looks like on this screen: a long pill, two rounds, three rounds, play, Side Note, the phone.
   spots(s) {
     return s === 2
       ? [
@@ -103,14 +109,23 @@ class Sand extends Site {
         return u + (Math.sin((15 + k * 1.5) * d) * Math.cos([6, 4, 8, 5][k] * Math.atan2(y - b, x - a))) / (1 + d);
       }, 0);
     if (s === 3) return this.spots(s).reduce((u, [a, b]) => u + Math.cos(K * Math.hypot(x - a, y - b)), 0);
-    return Math.cos((s === 5 ? 34 : K + 4) * this.shape(s, x, y) + 0.6);
+    if (s >= SIDE && s < LAST) return Math.cos((22 + k * 4) * this.shape(s, x, y) + 0.6) + [0, 0.5, 0.8, 0.5][k] * Math.cos((4 + k * 3) * y);
+    return Math.cos((s === LAST ? 34 : K + 4) * this.shape(s, x, y) + 0.6);
   }
   settle(s, k, idle) {
     const e = 0.004,
-      solid = s > 0 && s < 5;
+      solid = s > 0 && s < LAST;
     for (let i = 0; i < this.N; i++) {
       let x = this.hx[i],
         y = this.hy[i];
+      // The song's cover: more sand where it is brighter.
+      if (s === SIDE + 1) {
+        do [x, y] = [Math.random() * 2 - 1, Math.random() * 2 - 1];
+        while (Math.random() > 0.015 + covers[k](x, y) ** 2);
+        this.tx[i] = x * 0.82;
+        this.ty[i] = y * 0.82;
+        continue;
+      }
       if (s || !this.loose)
         for (let go = 0; go < 6; go++) {
           if (!idle)
@@ -126,7 +141,7 @@ class Sand extends Site {
           x += (Math.random() + Math.random() - 1) * 0.013;
           y += (Math.random() + Math.random() - 1) * 0.013;
           if (!solid || this.shape(s, x, y) > 0.05) break;
-          [x, y] = this.spill(); // Not on the lime dots.
+          [x, y] = this.spill(); // Not on the lime dots or under Side Note.
         }
       this.tx[i] = x;
       this.ty[i] = y;
@@ -141,11 +156,11 @@ class Sand extends Site {
   draw(g, w, h, t) {
     const still = this.mq.matches,
       dt = Math.min(0.05, Math.max(0, t - (this.prev || 0))),
-      p = Math.max(0, Math.min(5, this.prog())),
+      p = Math.max(0, Math.min(LAST, this.prog())),
       n = w < 760,
       c = this.mix(n ? this.small : this.sky, p),
       hi = this.lime,
-      s = Math.max(0, Math.min(5, Math.round(this.goal())));
+      s = Math.max(0, Math.min(LAST, Math.round(this.goal())));
     this.prev = t;
     if (s !== this.page) {
       this.page = s;
@@ -157,7 +172,7 @@ class Sand extends Site {
       if (this.done >= 0 && s && s < 4) this.swap(this.k + 1);
       this.done = turn;
     }
-    const k = s > 0 && s < 4 ? this.k : 0,
+    const k = s > 0 && s < 4 ? this.k : s >= SIDE && s < LAST ? this.song : 0,
       idle = !still && s > 0 && s < 5 && this.done < 0;
     const R = n ? c[2] * w : Math.min(c[2] * h, w * 0.33) * (p < 1 ? 1 + (1 - p) * 0.5 : 1),
       cx = c[0] * w,
@@ -237,7 +252,7 @@ class Sand extends Site {
       const px = cx + x * R * (1 + z * 0.12) + pushX,
         py = cy + y * R * flat * (1 + z * 0.12) - z * lift + pushY,
         ramp = (v) => Math.max(0, Math.min(1, v)),
-        side = n ? ramp((p - 4) * 2) * ramp((0.62 - py / h) * 14) : ramp(p * 2) * ramp((0.36 - px / w) * 9),
+        side = n ? ramp((p - LAST + 1) * 2) * ramp((0.62 - py / h) * 14) : ramp(p * 2) * ramp((0.36 - px / w) * 9),
         top =
           ramp(1 - p * 2) *
           ramp((1.5 - Math.hypot((px - w / 2) / (n ? 165 : Math.min(360, w * 0.27)), (py - h / 2) / (n ? 105 : 135))) * 2),
