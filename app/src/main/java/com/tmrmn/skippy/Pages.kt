@@ -50,17 +50,25 @@ import kotlin.math.roundToInt
 // Plus and minus: Android's two loudspeakers look the same at the size of a text.
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_add else R.drawable.ic_remove
 
-private class App(val name:String, val pkg:String, val icon:ImageBitmap)
+class App(val name:String, val pkg:String, val icon:ImageBitmap)
 
 // An app's launcher icon, px across; an adaptive icon draws in the system's mask shape.
 private fun Context.app(info:ActivityInfo, px:Int) = App(info.loadLabel(packageManager).toString(),info.packageName,
     Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888).also { info.loadIcon(packageManager).apply { setBounds(0,0,px,px) }.draw(android.graphics.Canvas(it)) }.asImageBitmap())
 
-private fun Context.launcherApps(want:(String)->Boolean={ true }):List<App> {
+private fun Context.launcherApps(pkg:String?=null, want:(String)->Boolean={ true }):List<App> {
     val px = (40*resources.displayMetrics.density).toInt()
-    return packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
+    return packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg),0)
         .map { it.activityInfo }.filter { it.packageName!=packageName && want(it.packageName) }.distinctBy { it.packageName }
         .map { app(it,px) }.sortedBy { it.name.lowercase() }
+}
+
+// The app that trigger's action is about (picked()), to show.
+@Composable
+fun app(t:Trigger):App? {
+    val c = context()
+    val pkg = c.picked(t)
+    return remember(pkg) { pkg?.let { c.launcherApps(it).firstOrNull() } }
 }
 
 // "Off in selected apps": every launcher app with a switch, searchable (pref "offApps", see offApps()).
@@ -137,8 +145,7 @@ fun TriggerPage(t:Trigger) {
             )
         }
         if(action.starts || action==Action.OpenApp) item {
-            val pkg = c.picked(t)
-            val app = remember(pkg) { pkg?.let { p -> c.launcherApps { it==p }.firstOrNull() } }
+            val app = app(t)
             Section(null,{ Link(it,if(action==Action.OpenApp) R.drawable.ic_grid_view else R.drawable.ic_music_note,string(if(action==Action.OpenApp) R.string.app else R.string.preferred),app?.name ?: string(R.string.none),t.page(Part.App),on,app?.icon) })
         }
         item { Note(string(note)) }

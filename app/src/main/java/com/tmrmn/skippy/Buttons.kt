@@ -53,10 +53,10 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         var live by mutableStateOf<ButtonService?>(null); private set
     }
     private val handler=Handler(Looper.getMainLooper())
-    private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val taps=Taps(::gap,{ key,times -> used(trigger(key,times)) },::wait,::step) { key,times -> run(trigger(key,times)) }
     private val note by lazy { SideNote(this) }
     private val media by lazy { Media(this) { note.show(it) } }
+    private lateinit var torch:Torch
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
     private val taken=mutableSetOf<Int>()
@@ -68,6 +68,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onServiceConnected() {
         prefs.registerOnSharedPreferenceChangeListener(this)
         off=offApps()
+        torch=Torch(this)
         live=this
         stage()
     }
@@ -108,16 +109,22 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         vibration(t).effect?.let(::vibrate)
         if(sideNote() && a!=Action.Screenshot) note.show(line(t)) else note.hide()
         media.stop()
-        if(a.media!=0) media.press(a,preferred(t)) else perform(t)
+        if(a.media!=0) media.press(a,preferred(t)) else perform(t,torch)
     }
 
-    // Play / pause says which of the two it does, Open app which app.
+    // Those that switch between two say which it will be, Open app which app.
     private fun line(t:Trigger):Line {
         val a=action(t)
         media.plays(a)?.let { return Line(getString(if(it) R.string.play else R.string.pause),playing=it) }
 
         val app=if(a==Action.OpenApp) picked(t) else null
-        return Line(app?.let { packageManager.getApplicationInfo(it,0).loadLabel(packageManager).toString() } ?: getString(a.title))
+        val title=when {
+            a==Action.Mute -> if(audio.isStreamMute(AudioManager.STREAM_MUSIC)) R.string.unmute else R.string.mute
+            a==Action.Ring && audio.ringerMode==AudioManager.RINGER_MODE_NORMAL -> R.string.vibrate
+            a==Action.Ring && audio.ringerMode==AudioManager.RINGER_MODE_VIBRATE -> R.string.ring
+            else -> a.title
+        }
+        return Line(app?.let { packageManager.getApplicationInfo(it,0).loadLabel(packageManager).toString() } ?: getString(title))
     }
 
     private fun extend() { quiet=SystemClock.uptimeMillis()+pause()*1000 }
@@ -179,6 +186,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onUnbind(i:Intent?):Boolean {
         handler.removeCallbacksAndMessages(null)
         media.stop()
+        torch.stop()
         live=null
         note.hide()
         prefs.unregisterOnSharedPreferenceChangeListener(this)

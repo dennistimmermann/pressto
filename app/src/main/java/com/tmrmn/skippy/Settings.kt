@@ -4,6 +4,7 @@ package com.tmrmn.skippy
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -93,22 +94,33 @@ private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) 
     } }
 }
 
-// The buttons' symbols, each with its action, in one line.
+// The actions in one line, each after its button's symbol, if wanted, and before the icon of the app it is about.
 @Composable
-private fun Summary(used:List<Trigger>) {
+private fun Summary(used:List<Trigger>, symbols:Boolean=true) {
     val c = context()
+    val apps = used.map { app(it) }
     val text = buildAnnotatedString {
         used.forEachIndexed { i,t ->
             if(i>0) append(", ")
-            appendInlineContent(t.name,string(t.button.title))
-            append("\u00A0"+string(c.action(t).title))
+            if(symbols) {
+                appendInlineContent(t.name,string(t.button.title))
+                append("\u00A0")
+            }
+            append(string(c.action(t).title))
+            apps[i]?.let {
+                append("\u00A0")
+                appendInlineContent(t.app,it.name)
+            }
         }
         if(used.isEmpty()) append(onOff(false))
     }
-    Text(text,maxLines=1,overflow=TextOverflow.Ellipsis,inlineContent=used.associate { t ->
-        t.name to InlineTextContent(Placeholder(18.sp,18.sp,PlaceholderVerticalAlign.TextCenter)) { Icon(painterResource(t.button.icon),it,Modifier.fillMaxSize()) }
-    })
+    val inline = used.flatMapIndexed { i,t -> listOf(
+        t.name to inline { Icon(painterResource(t.button.icon),it,Modifier.fillMaxSize()) },
+        t.app to inline { name -> apps[i]?.let { Image(it.icon,name,Modifier.fillMaxSize()) } },
+    ) }.toMap()
+    Text(text,maxLines=1,overflow=TextOverflow.Ellipsis,inlineContent=inline)
 }
+private fun inline(content:@Composable (String)->Unit) = InlineTextContent(Placeholder(18.sp,18.sp,PlaceholderVerticalAlign.TextCenter),content)
 
 // As Android's rows that both open a page and have a switch: a line between the two.
 @Composable
@@ -119,7 +131,7 @@ private fun Gesture(shapes:ListItemShapes, t:Trigger) {
     val name = stringResource(R.string.pair,string(t.title),title)
     SegmentedListItem({ nav.open(t.page()) },shapes,
         leadingContent={ Box(Modifier.size(40.dp),Alignment.Center) { Icon(painterResource(t.button.icon),null) } },
-        supportingContent={ Text(string(c.action(t).title)) },
+        supportingContent={ Summary(listOf(t),false) },
         trailingContent={ Row(Modifier.height(32.dp),Arrangement.spacedBy(16.dp),Alignment.CenterVertically) {
             VerticalDivider()
             Switched(c.used(t),Modifier.semantics { contentDescription=name }) { c.prefs.edit().putBoolean(t.on,it).apply() }

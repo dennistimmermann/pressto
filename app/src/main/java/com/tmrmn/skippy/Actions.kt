@@ -2,18 +2,23 @@ package com.tmrmn.skippy
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
 
-// What a double tap, triple tap or long press does: Android's global actions or media keys, apart from the previous app and
-// opening one. Prefs keep the index, so new actions go at the end once released.
+// What a double tap, triple tap or long press does: Android's global actions or media keys, apart from the few perform() names. Prefs keep the index, so new actions go at the end once released.
 enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
     PlayPause(R.string.play_pause,media=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE),
     Play(R.string.play,media=KeyEvent.KEYCODE_MEDIA_PLAY),
     Pause(R.string.pause,media=KeyEvent.KEYCODE_MEDIA_PAUSE),
     Next(R.string.next_track,media=KeyEvent.KEYCODE_MEDIA_NEXT),
     PreviousTrack(R.string.previous_track,media=KeyEvent.KEYCODE_MEDIA_PREVIOUS),
+    Mute(R.string.mute_unmute),
+    Ring(R.string.ring_vibrate),
+    Flashlight(R.string.flashlight),
     Lock(R.string.lock_screen,AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN),
     Screenshot(R.string.screenshot,AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT),
     Notifications(R.string.notifications,AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS),
@@ -49,11 +54,33 @@ fun Context.used(t:Trigger) = prefs.getBoolean(t.on,t.taps==2)
 // The app that trigger's action is about, or null: the one to open, or the preferred player.
 fun Context.picked(t:Trigger) = if(action(t)==Action.OpenApp) prefs.getString(t.open,null)?.takeIf { packageManager.getLaunchIntentForPackage(it)!=null } else preferred(t)
 
-// All but the media keys (Media). A failed action does nothing.
-fun AccessibilityService.perform(t:Trigger) {
+val Context.audio get() = getSystemService(AudioManager::class.java)
+
+// Android tells whether the flashlight is on only to a callback, and first right after it is registered.
+class Torch(c:Context):CameraManager.TorchCallback() {
+    private val cameras=c.getSystemService(CameraManager::class.java)
+    private val id=runCatching { cameras.cameraIdList.firstOrNull {
+        val has=cameras.getCameraCharacteristics(it)
+        has[CameraCharacteristics.FLASH_INFO_AVAILABLE]==true && has[CameraCharacteristics.LENS_FACING]==CameraCharacteristics.LENS_FACING_BACK
+    } }.getOrNull()
+    private var on=false
+
+    init { cameras.registerTorchCallback(this,Handler(Looper.getMainLooper())) }
+
+    override fun onTorchModeChanged(camera:String, enabled:Boolean) { if(camera==id) on=enabled }
+    fun toggle() { id?.let { cameras.setTorchMode(it,!on) } }
+    fun stop() = cameras.unregisterTorchCallback(this)
+}
+
+// All but the media keys (Media). A failed action does nothing, such as the flashlight while the camera is in use.
+fun AccessibilityService.perform(t:Trigger, torch:Torch) {
     val a=action(t)
     when {
         a==Action.OpenApp -> picked(t)?.let { runCatching { startActivity(packageManager.getLaunchIntentForPackage(it)) } }
+        a==Action.Mute -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,AudioManager.ADJUST_TOGGLE_MUTE,0)
+        // Leaving Mute would need access to Do Not Disturb, so there it fails.
+        a==Action.Ring -> runCatching { audio.ringerMode=if(audio.ringerMode==AudioManager.RINGER_MODE_NORMAL) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL }
+        a==Action.Flashlight -> runCatching { torch.toggle() }
         // Recents twice is Android's quick switch. The second right after the first works on Pixels (measured in Kinn).
         a==Action.PreviousApp -> {
             performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)

@@ -21,6 +21,13 @@
  <string name="pause">Pause</string>
  <string name="next_track">Next track</string>
  <string name="previous_track">Previous track</string>
+ <string name="mute_unmute">Mute / unmute media</string>
+ <string name="mute">Mute</string>
+ <string name="unmute">Unmute</string>
+ <string name="ring_vibrate">Ring / vibrate</string>
+ <string name="ring">Ring</string>
+ <string name="vibrate">Vibrate</string>
+ <string name="flashlight">Flashlight</string>
  <string name="lock_screen">Lock screen</string>
  <string name="screenshot">Screenshot</string>
  <string name="notifications">Notifications</string>
