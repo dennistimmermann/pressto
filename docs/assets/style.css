@@ -1,0 +1,132 @@
+@font-face { font-family: Gabarito; font-weight: 500; src: url(gabarito-500.woff2); font-display: swap; }
+@font-face { font-family: Figtree; font-weight: 400; src: url(figtree-400.woff2); font-display: swap; }
+@font-face { font-family: Figtree; font-weight: 600; src: url(figtree-600.woff2); font-display: swap; }
+@font-face { font-family: 'Google Sans Flex'; font-weight: 400; src: url(google-sans-flex-400.woff2); font-display: swap; }
+@font-face { font-family: 'Google Sans Flex'; font-weight: 600; src: url(google-sans-flex-600.woff2); font-display: swap; }
+
+/* The highlight is also in mark.svg and favicon.svg. */
+:root { --hi: #D3FF4D; --base: #17121F; --surface: #2A2238; --key: #2E2440; --quiet: #B8AFC6; --side: clamp(24px, 5vw, 72px); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--base); color: #fff; font: 400 17px/1.5 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+h1, h2 { margin: 0; font: 500 1em/1.02 Gabarito, sans-serif; letter-spacing: -.02em; }
+p { margin: 0; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.lockup { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font: 500 24px/1 Gabarito, sans-serif; text-decoration: none; }
+.lockup img { width: 30px; height: 30px; }
+
+/* The start page: a scroller of whole screens over one canvas. */
+.site { position: fixed; inset: 0; overflow: hidden; }
+.site canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+main.screens { position: absolute; inset: 0; overflow: hidden auto; scroll-snap-type: y mandatory; outline: none; scrollbar-width: none; }
+main.screens::-webkit-scrollbar { display: none; }
+.screens section { position: relative; height: 100%; padding: 110px var(--side) 90px; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.top { position: absolute; top: 28px; left: var(--side); right: var(--side); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.soon { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; }
+.soon::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--hi); }
+
+.claim { margin-bottom: 20px; max-width: 470px; font-size: clamp(18px, 1.45vw, 21px); color: var(--quiet); text-wrap: balance; }
+.name { font-size: clamp(60px, 8.4vw, 128px); }
+.name span { position: relative; display: inline-block; }
+.name > span { transition: transform 2.6s cubic-bezier(.65, 0, .2, 1); }
+.apart .name > :first-child { transform: translateX(-.2em); }
+.apart .name > :last-child { transform: translateX(.2em); }
+.name .dots { position: absolute; left: 100%; top: 0; white-space: nowrap; color: var(--hi); }
+.dots span { margin-left: .04em; opacity: 0; transform: scale(.2); transform-origin: 50% 80%; transition: opacity .15s, transform .5s cubic-bezier(.3, 1.9, .5, 1); }
+.dots .in { opacity: 1; transform: none; }
+
+.press h2 { font-size: clamp(40px, 5vw, 76px); }
+.press p { max-width: 400px; margin-top: 16px; font-size: clamp(20px, 1.9vw, 28px); line-height: 1.3; text-wrap: balance; }
+.press .action { transition: opacity .28s; }
+.changing .action { opacity: 0; }
+.press .aside { max-width: 230px; margin-top: 20px; font-size: 16px; line-height: 1.45; color: var(--quiet); }
+
+.screens .last { align-items: flex-start; text-align: left; }
+.last h2 { max-width: 26vw; font-size: clamp(40px, 4.5vw, 68px); }
+.last p { max-width: 280px; margin-top: 22px; font-size: clamp(18px, 1.45vw, 21px); color: var(--quiet); text-wrap: balance; }
+.last .badge { margin-top: 32px; padding: 0 28px; border-radius: 28px; background: var(--hi); color: var(--base); font-weight: 600; font-size: 17px; line-height: 52px; }
+.last .small { margin-top: 14px; font-size: 15px; }
+
+.key { position: absolute; right: 0; width: 48px; height: 120px; border: 0; border-radius: 24px 0 0 24px; background: var(--key); color: #fff; font: 400 24px/1 Figtree, sans-serif; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: background .25s, color .25s; }
+.key:hover { background: #3D3154; }
+.key:active { background: var(--hi); color: var(--base); }
+.up { top: calc(50% - 126px); }
+.down { top: calc(50% + 6px); }
+.hint { position: absolute; right: 62px; top: calc(50% - 86px); width: 44px; height: 172px; border-radius: 22px; background: var(--hi); color: var(--base); display: flex; align-items: center; justify-content: center; pointer-events: none; transition: transform .5s cubic-bezier(.2, .9, .3, 1), opacity .3s; }
+.hint span { writing-mode: vertical-rl; font: 600 17px/1 Figtree, sans-serif; }
+.hint.out { opacity: 0; transform: translateX(24px); }
+
+/* German law wants these within reach on every screen. */
+.law { display: flex; gap: 4px; font-size: 15px; color: var(--quiet); }
+.law a { padding: 0 10px; line-height: 44px; text-decoration: none; }
+.law a:hover { color: #fff; text-decoration: underline; }
+.site .law { position: absolute; right: calc(var(--side) - 10px); bottom: 14px; border-radius: 22px; background: rgb(23 18 31 / .88); }
+
+/* The app on the last screen, in Android's own colours. */
+.phone { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.phone > div { position: relative; width: 330px; height: 720px; }
+.phone i { position: absolute; right: -4px; top: 176px; width: 5px; height: 66px; border-radius: 0 3px 3px 0; background: var(--hi); }
+.phone i + i { top: 256px; }
+.app { height: 100%; padding: 34px 14px 0; border: 7px solid #08060C; border-radius: 46px; overflow: hidden; background: #EFEDF1; color: #1B1B1F; display: flex; flex-direction: column; gap: 3px; text-align: left; font: 400 12px/1.25 'Google Sans Flex', Roboto, system-ui, sans-serif; }
+.app header { display: flex; align-items: center; gap: 10px; padding: 0 4px 14px; font: 500 32px/1 Gabarito, sans-serif; }
+.app header span { width: 42px; height: 42px; border-radius: 28%; background: var(--base); display: grid; place-items: center; }
+.app header img { width: 26px; }
+.app .use { display: flex; align-items: center; justify-content: space-between; padding: 15px 14px; border-radius: 20px; background: #DBE1FF; color: #00174B; font-size: 17px; font-weight: 600; }
+.app h3 { margin: 0; padding: 9px 6px 1px; font-size: 12px; font-weight: 600; color: #4A5C92; }
+.app .row { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 20px; background: #FDFBFF; color: #45464F; }
+.app .row + .row { margin-top: 2px; }
+.app .row b { display: block; font-size: 14px; font-weight: 600; color: #1B1B1F; }
+.app .row div { flex: 1; }
+.app .row > svg:first-child { width: 36px; height: 36px; padding: 8px; border-radius: 12px; background: #DDE1F9; color: #161B2C; }
+.app .first { border-radius: 20px 20px 3px 3px; }
+.app .row.mid { margin: 0; border-radius: 3px; }
+.app .row.end { margin: 0; border-radius: 3px 3px 20px 20px; }
+.app svg { flex: none; width: 18px; height: 18px; fill: currentColor; }
+.app .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.switch { flex: none; width: 40px; height: 24px; padding: 3px; border: 2px solid #45464F; border-radius: 12px; }
+.switch::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: #45464F; }
+.switch.on { border-color: #4A5C92; background: #4A5C92; }
+.switch.on::before { margin-left: auto; background: #fff; }
+
+/* The legal pages, on their own or in a dialog over the start page. */
+.legal { max-width: 720px; margin: 0 auto; padding: 24px var(--side) 64px; color: #E4DEEC; }
+.legal h1 { margin-bottom: 16px; font-size: clamp(40px, 6vw, 60px); color: #fff; }
+.legal h2 { margin: 40px 0 10px; font-size: 24px; line-height: 1.2; color: #fff; }
+.legal p, .legal li { margin: 0 0 12px; overflow-wrap: break-word; }
+.legal address { font-style: normal; }
+.plain > header, .plain > footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding: 28px var(--side); }
+.plain > footer { padding-block: 14px; font-size: 15px; color: var(--quiet); }
+dialog { width: min(820px, 100vw - 24px); height: min(900px, 100dvh - 24px); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 32px; background: var(--surface); color: #fff; overflow: auto; overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(12 9 17 / .7); }
+dialog .close { position: sticky; top: 14px; float: right; margin: 14px 14px 0 0; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #3D3154; color: #fff; font: 400 24px/1 Figtree, sans-serif; cursor: pointer; }
+
+@media (max-height: 840px) { .phone > div { zoom: .8; } }
+@media (max-height: 680px) { .phone > div { zoom: .62; } }
+@media (min-width: 761px) {
+  .sand .press { align-items: flex-start; text-align: left; }
+  .sand .press p { max-width: 380px; }
+  .planets .start { justify-content: flex-start; padding-top: 16vh; }
+}
+@media (max-width: 760px) {
+  .claim, .press p, .last p { max-width: 250px; }
+  .screens .last { justify-content: flex-start; }
+  .last h2 { max-width: none; padding-right: 30px; }
+  .phone { top: 66%; transform: translate(-50%, 0); }
+  .phone > div { zoom: .8; }
+  .planets .start { justify-content: flex-start; padding-top: max(92px, 12vh); }
+  .planets .claim { margin-bottom: 12px; }
+  /* Below the headline, with the note under the buttons, between the words and the small planets. */
+  .planets .key { height: 100px; }
+  .planets .up { top: calc(50% - 90px); }
+  .planets .down { top: calc(50% + 18px); }
+  .planets .hint { right: 12px; top: calc(50% + 130px); width: auto; height: 40px; padding: 0 18px; }
+  .planets .hint span { writing-mode: horizontal-tb; }
+  .sand .press { justify-content: flex-end; padding-bottom: 80px; }
+  /* Above the words, which sit in the middle. */
+  .sand .key { height: 92px; }
+  .sand .up { top: calc(50% - 262px); }
+  .sand .down { top: calc(50% - 162px); }
+  .sand .hint { top: calc(50% - 250px); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -13,3 +13,8 @@ Copyright Google LLC, used as a library for the wallpaper colours; Apache Licens
 
 `app/src/main/res/font/unbounded.ttf` is the Unbounded variable font, Copyright 2022 The Unbounded Project Authors
 (https://github.com/googlefonts/unbounded), unchanged; SIL Open Font License 1.1 (`app/src/main/res/raw/ofl.txt`).
+
+## Gabarito, Figtree and Google Sans Flex
+
+`docs/assets/*.woff2`, the website's fonts, Latin characters only: Copyright 2023 The Gabarito Project Authors, 2022 The Figtree
+Project Authors, 2025 The Google Sans Flex Project Authors; SIL Open Font License 1.1 (`docs/assets/*-OFL.txt`).
