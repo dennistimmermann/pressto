@@ -75,7 +75,8 @@ private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) 
     val c = context()
     Heading(string(R.string.gestures))
     Trigger.entries.groupBy { it.taps }.values.forEach { triggers -> Column {
-        var open by rememberSaveable { mutableStateOf(false) }
+        // The first starts unfolded, to show what is inside the others.
+        var open by rememberSaveable { mutableStateOf(triggers[0]==Trigger.entries[0]) }
         val turn by animateFloatAsState(if(open) 180f else 0f)
         SegmentedListItem({ open=!open },segment(0,if(open) triggers.size+1 else 1),
             Modifier.semantics { if(open) collapse { open=false; true } else expand { open=true; true } },
