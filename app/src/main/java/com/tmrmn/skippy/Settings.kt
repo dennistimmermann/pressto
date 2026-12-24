@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 // The main screen: sections Gestures, Behaviour, Extras, Permissions and About, under a notice while Skippy's service is off.
@@ -62,7 +63,7 @@ val Trigger.title get() = when(taps) { 2 -> R.string.double_tap; 3 -> R.string.t
 private val Trigger.icon get() = when(taps) { 2 -> R.drawable.ic_double; 3 -> R.drawable.ic_triple; else -> R.drawable.ic_long }
 
 // "Gestures": a card per button that unfolds, each on its own, to its three gestures. A gesture opens its page, its switch turns
-// it on or off; folded, the button lists those that are on. The cards sit closer than sections do, as a pair.
+// it on or off; the button shows the symbols and actions of those that are on. The cards sit closer than sections do, as a pair.
 @Composable
 private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
     val c = context()
@@ -71,18 +72,17 @@ private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) 
         val triggers = Trigger.entries.filter { it.button==b }
         var open by rememberSaveable { mutableStateOf(false) }
         val turn by animateFloatAsState(if(open) 180f else 0f)
-        val used = triggers.filter { c.used(it) }.map { stringResource(R.string.pair,string(it.title),string(c.action(it).title)) }
+        val used = triggers.filter { c.used(it) }
         SegmentedListItem({ open=!open },segment(0,if(open) triggers.size+1 else 1),
             Modifier.semantics { if(open) collapse { open=false; true } else expand { open=true; true } },
             leadingContent={ Glyph(b.icon) },
+            // One line, which stays while unfolded, so nothing in this row moves.
+            supportingContent={ Text(used.map { string(c.action(it).title) }.joinToString().ifEmpty { onOff(false) },maxLines=1,overflow=TextOverflow.Ellipsis) },
             trailingContent={ Icon(painterResource(R.drawable.ic_expand),null,Modifier.rotate(turn)) },
-            verticalAlignment=Alignment.CenterVertically,colors=rowColors()) {
-            // Not supportingContent, which can't fold away: the row would jump to its new height. The padding makes it as high as a row with one.
-            Column(Modifier.padding(vertical=4.dp)) {
-                Title(string(b.title))
-                AnimatedVisibility(!open) {
-                    Text(used.joinToString("\n").ifEmpty { onOff(false) },color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.bodyMedium)
-                }
+            colors=rowColors()) {
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Title(string(b.title)) }
+                used.forEach { Icon(painterResource(it.icon),string(it.title),Modifier.size(20.dp),MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
         AnimatedVisibility(open) {
