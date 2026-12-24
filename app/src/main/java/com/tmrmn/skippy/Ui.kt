@@ -57,7 +57,7 @@ fun context():Context {
 
 // Every screen. The note's have it out (Main), a trigger's four carry it and their Part; Agree is the standalone disclosure (StepPage).
 enum class Page(val trigger:Trigger?=null, val part:Part?=null) {
-    Welcome, Settings, Timing, Note, Place, Shape, Colours, Timeout, Apps, Access, About, Agree,
+    Welcome, Settings, Timing, Note, Place, Corners, Colours, Timeout, Apps, Access, About, Agree,
     Up(Trigger.Up,Part.All), UpAction(Trigger.Up,Part.Action), UpVibration(Trigger.Up,Part.Vibration), UpApp(Trigger.Up,Part.App),
     Down(Trigger.Down,Part.All), DownAction(Trigger.Down,Part.Action), DownVibration(Trigger.Down,Part.Vibration), DownApp(Trigger.Down,Part.App),
     UpTriple(Trigger.UpTriple,Part.All), UpTripleAction(Trigger.UpTriple,Part.Action), UpTripleVibration(Trigger.UpTriple,Part.Vibration), UpTripleApp(Trigger.UpTriple,Part.App),

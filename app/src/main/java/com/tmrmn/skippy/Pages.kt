@@ -44,7 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Position, Shape, Colours and Timeout, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Position, Corners, Colours and Timeout, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
@@ -207,7 +207,7 @@ fun VibrationPage(t:Trigger) {
     }
 }
 
-// "Side Note": its switch, a page each for its position, shape, colours and timeout, and media information, all disabled while off. The real note stays out while these pages are open (ButtonService).
+// "Side Note": its switch, its appearance and its behaviour, all disabled while off. The real note stays out while these pages are open (ButtonService).
 @Composable
 fun NotePage() {
     val c = context()
@@ -218,18 +218,20 @@ fun NotePage() {
         item { Noted(on,c.sideNoteAt(),c.sideNoteLeft(),centred) }
         item { MainSwitch(string(R.string.use_side_note),on) { c.prefs.edit().putBoolean("sideNote",it).apply() } }
         item {
-            Section(null,
+            Section(string(R.string.appearance),
                 { Link(it,R.drawable.ic_mobile,string(R.string.position),stringResource(R.string.place,string(if(c.sideNoteLeft()) R.string.left else R.string.right),c.sideNoteAt()),Page.Place,on) },
-                { Link(it,R.drawable.ic_rounded_corner,string(R.string.shape),stringResource(R.string.dp,c.sideNoteRadius()),Page.Shape,on) },
+                { Link(it,R.drawable.ic_rounded_corner,string(R.string.corners),stringResource(R.string.dp,c.sideNoteRadius()),Page.Corners,on) },
                 { Link(it,R.drawable.ic_palette,string(R.string.colours),string(c.colouring()),Page.Colours,on) },
-                { Link(it,R.drawable.ic_timer,string(R.string.stay),stringResource(R.string.tenths,c.sideNoteTime()/1000f),Page.Timeout,on) },
             )
         }
         item {
-            Section(null,{ SwitchRow(it,R.drawable.ic_music_note,string(R.string.song),song,string(R.string.song_summary),on) { v ->
-                c.prefs.edit().putBoolean("song",v).apply()
-                if(v && !c.access()) c.openAccess()
-            } })
+            Section(string(R.string.behaviour),
+                { Link(it,R.drawable.ic_timer,string(R.string.stay),stringResource(R.string.tenths,c.sideNoteTime()/1000f),Page.Timeout,on) },
+                { SwitchRow(it,R.drawable.ic_music_note,string(R.string.song),song,string(R.string.song_summary),on) { v ->
+                    c.prefs.edit().putBoolean("song",v).apply()
+                    if(v && !c.access()) c.openAccess()
+                } },
+            )
         }
         item { Note(string(R.string.side_note_note)) }
     }
@@ -260,15 +262,15 @@ fun PlacePage() {
     }
 }
 
-// Side Note's "Shape": how round its corners are.
+// Side Note's "Corners": how round its corners are.
 @Composable
-fun ShapePage() {
+fun CornersPage() {
     val c = context()
     val radius = c.sideNoteRadius()
 
-    Screen(string(R.string.shape),aside=true) {
+    Screen(string(R.string.corners),aside=true) {
         item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
-        item { Adjust(string(R.string.corners),radius,0..48,stringResource(R.string.dp,radius),stringResource(R.string.dp,0) to stringResource(R.string.dp,48)) { c.prefs.edit().putInt("sideNoteRadius",it).apply() } }
+        item { Adjust(string(R.string.radius),radius,0..48,stringResource(R.string.dp,radius),stringResource(R.string.dp,0) to stringResource(R.string.dp,48)) { c.prefs.edit().putInt("sideNoteRadius",it).apply() } }
     }
 }
 
