@@ -78,7 +78,7 @@
  <string name="side_note">Side Note</string>
  <string name="use_side_note">Use Side Note</string>
  <string name="side_note_note">Pops out of the screen’s edge when an action runs.</string>
- <string name="position">Position and shape</string>
+ <string name="position">Position</string>
  <string name="left">Left</string>
  <string name="right">Right</string>
  <string name="flip">Flip the text</string>
@@ -90,7 +90,8 @@
  <string name="top">Top</string>
  <string name="bottom">Bottom</string>
  <string name="colours">Colours</string>
- <string name="place">%1$s, %2$d%%, %3$d dp corners</string>
+ <string name="place">%1$s, %2$d%%</string>
+ <string name="shape">Shape</string>
  <string name="height">Height</string>
  <string name="dp">%1$d dp</string>
  <string name="tenths">%1$.1f s</string>

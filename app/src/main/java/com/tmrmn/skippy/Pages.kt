@@ -23,7 +23,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -45,7 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Position and shape and Colours, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Position, Shape, Colours and Timeout, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 val Button.icon get() = if(this==Button.Up) R.drawable.ic_volume_up else R.drawable.ic_volume_down
@@ -208,23 +207,22 @@ fun VibrationPage(t:Trigger) {
     }
 }
 
-// "Side Note": its switch, a page for its position and shape and one for its colours, its timeout in tenths of a second, and media
-// information, all disabled while off. The real note stays out while these pages are open (ButtonService).
+// "Side Note": its switch, a page each for its position, shape, colours and timeout, and media information, all disabled while off. The real note stays out while these pages are open (ButtonService).
 @Composable
 fun NotePage() {
     val c = context()
     val on = c.sideNote()
     val song = c.song()
-    val time = c.sideNoteTime()
 
     Screen(string(R.string.side_note),aside=true) {
         item { Noted(on,c.sideNoteAt(),c.sideNoteLeft(),centred) }
         item { MainSwitch(string(R.string.use_side_note),on) { c.prefs.edit().putBoolean("sideNote",it).apply() } }
         item {
             Section(null,
-                { Link(it,R.drawable.ic_mobile,string(R.string.position),stringResource(R.string.place,string(if(c.sideNoteLeft()) R.string.left else R.string.right),c.sideNoteAt(),c.sideNoteRadius()),Page.Place,on) },
+                { Link(it,R.drawable.ic_mobile,string(R.string.position),stringResource(R.string.place,string(if(c.sideNoteLeft()) R.string.left else R.string.right),c.sideNoteAt()),Page.Place,on) },
+                { Link(it,R.drawable.ic_rounded_corner,string(R.string.shape),stringResource(R.string.dp,c.sideNoteRadius()),Page.Shape,on) },
                 { Link(it,R.drawable.ic_palette,string(R.string.colours),string(c.colouring()),Page.Colours,on) },
-                { Adjust(string(R.string.stay),time/100,10..50,stringResource(R.string.tenths,time/1000f),stringResource(R.string.seconds,1) to stringResource(R.string.seconds,5),on,shape=it.shape) { v -> c.prefs.edit().putInt("sideNoteTime",v*100).apply() } },
+                { Link(it,R.drawable.ic_timer,string(R.string.stay),stringResource(R.string.tenths,c.sideNoteTime()/1000f),Page.Timeout,on) },
             )
         }
         item {
@@ -243,13 +241,12 @@ private fun Segments(options:List<Int>, selected:Int, pick:(Int)->Unit) = Single
     options.forEachIndexed { i,title -> SegmentedButton(i==selected,{ pick(i) },SegmentedButtonDefaults.itemShape(i,options.size)) { Text(string(title)) } }
 }
 
-// Side Note's "Position and shape": its side and height, its corners, and which way its text reads.
+// Side Note's "Position": its side and height, and which way its text reads.
 @Composable
 fun PlacePage() {
     val c = context()
     val at = c.sideNoteAt()
     val left = c.sideNoteLeft()
-    val radius = c.sideNoteRadius()
 
     Screen(string(R.string.position),aside=true) {
         item { Noted(true,at,left,centred) }
@@ -257,10 +254,33 @@ fun PlacePage() {
         item {
             Section(null,
                 { Adjust(string(R.string.height),at,sideNoteRange,stringResource(R.string.percent,at),string(R.string.top) to string(R.string.bottom),shape=it.shape) { v -> c.prefs.edit().putInt("sideNoteAt",v).apply() } },
-                { Adjust(string(R.string.corners),radius,0..48,stringResource(R.string.dp,radius),stringResource(R.string.dp,0) to stringResource(R.string.dp,48),shape=it.shape) { v -> c.prefs.edit().putInt("sideNoteRadius",v).apply() } },
                 { PrefSwitch(it,R.drawable.ic_text_rotate_vertical,string(R.string.flip),"sideNoteFlip",c.sideNoteFlip()) },
             )
         }
+    }
+}
+
+// Side Note's "Shape": how round its corners are.
+@Composable
+fun ShapePage() {
+    val c = context()
+    val radius = c.sideNoteRadius()
+
+    Screen(string(R.string.shape),aside=true) {
+        item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
+        item { Adjust(string(R.string.corners),radius,0..48,stringResource(R.string.dp,radius),stringResource(R.string.dp,0) to stringResource(R.string.dp,48)) { c.prefs.edit().putInt("sideNoteRadius",it).apply() } }
+    }
+}
+
+// Side Note's "Timeout": how long it stays, in tenths of a second.
+@Composable
+fun TimeoutPage() {
+    val c = context()
+    val time = c.sideNoteTime()
+
+    Screen(string(R.string.stay),aside=true) {
+        item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
+        item { Adjust(string(R.string.stay),time/100,10..50,stringResource(R.string.tenths,time/1000f),stringResource(R.string.seconds,1) to stringResource(R.string.seconds,5)) { c.prefs.edit().putInt("sideNoteTime",it*100).apply() } }
     }
 }
 
@@ -383,18 +403,18 @@ fun TimingPage() {
 
 // A number's card, as Kinn's: title and value, the slider, and its ends' names below; steps as Slider's (stops between the ends).
 @Composable
-private fun Adjust(title:String, value:Int, range:IntRange, shown:String, ends:Pair<String,String>, enabled:Boolean=true, steps:Int=0, shape:Shape=RoundedCornerShape(28.dp), change:(Int)->Unit) {
+private fun Adjust(title:String, value:Int, range:IntRange, shown:String, ends:Pair<String,String>, steps:Int=0, shape:Shape=RoundedCornerShape(28.dp), change:(Int)->Unit) {
     val colors = MaterialTheme.colorScheme
     // The thumb follows the finger itself; saved values snap to whole ones.
     var drag by remember { mutableStateOf<Float?>(null) }
     Surface(shape=shape,color=colors.surfaceBright) {
-        Column(Modifier.padding(18.dp).alpha(if(enabled) 1f else .38f),Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(18.dp),Arrangement.spacedBy(12.dp)) {
             Row {
                 Text(title,Modifier.weight(1f),style=MaterialTheme.typography.bodyLarge)
                 Text(shown,color=colors.primary,fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.bodyLarge)
             }
             Slider(drag ?: value.toFloat(),{ drag=it; it.roundToInt().let { v -> if(v!=value) change(v) } },
-                Modifier.semantics { contentDescription=title; stateDescription=shown },enabled,
+                Modifier.semantics { contentDescription=title; stateDescription=shown },
                 valueRange=range.first.toFloat()..range.last.toFloat(),steps=steps,onValueChangeFinished={ drag=null })
             Row {
                 Text(ends.first,Modifier.weight(1f),colors.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)

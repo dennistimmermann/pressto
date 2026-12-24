@@ -68,7 +68,7 @@ private fun App(start:List<Page>) {
         delay(Arrival.settle)
         Arrival.play(c)
     }
-    if(nav.page in listOf(Page.Note,Page.Place,Page.Colours)) LifecycleResumeEffect(Unit) {
+    if(nav.page in listOf(Page.Note,Page.Place,Page.Shape,Page.Colours,Page.Timeout)) LifecycleResumeEffect(Unit) {
         staged=true
         onPauseOrDispose { staged=false }
     }
@@ -85,7 +85,9 @@ private fun App(start:List<Page>) {
                 Page.Timing -> TimingPage()
                 Page.Note -> NotePage()
                 Page.Place -> PlacePage()
+                Page.Shape -> ShapePage()
                 Page.Colours -> ColoursPage()
+                Page.Timeout -> TimeoutPage()
                 Page.Apps -> AppsPage()
                 Page.Access -> PermissionPage()
                 Page.About -> AboutPage()
