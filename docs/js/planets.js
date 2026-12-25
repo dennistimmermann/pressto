@@ -54,7 +54,9 @@ class Planets extends Site {
       ink = '#17121F',
       clamp = (v) => Math.max(0, Math.min(1, v));
     this.prev = t;
-    const R = Math.min(c[2] * h, w * (p < 1 ? 0.95 - 0.58 * p : 0.37)),
+    // No wider than this share of the screen, clear of the buttons and their label.
+    const share = n ? 0.37 : 0.23,
+      R = Math.min(c[2] * h, w * (p < 1 ? 0.95 + (share - 0.95) * p : share)),
       cx = c[0] * w,
       cy = c[1] * h + (n && p > LAST - 1 ? (p - LAST + 1) * h * 0.22 : 0);
     // The light: the pointer, or its resting place for this screen.

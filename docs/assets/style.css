@@ -84,7 +84,7 @@ main.screens::-webkit-scrollbar { display: none; }
 .site .law { position: absolute; right: calc(var(--side) - 10px); bottom: 14px; border-radius: 22px; background: rgb(23 18 31 / .88); }
 
 /* The app on the last screen, in Android's own colours. */
-.phone { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.phone { position: absolute; left: max(50%, var(--side) + 480px); top: 50%; transform: translate(-50%, -50%); }
 .phone > div { position: relative; width: 330px; height: 720px; }
 .phone i { position: absolute; right: -4px; top: 176px; width: 5px; height: 66px; border-radius: 0 3px 3px 0; background: var(--hi); }
 .phone i + i { top: 256px; }
@@ -128,14 +128,14 @@ dialog .close { position: sticky; top: 14px; float: right; margin: 14px 14px 0 0
   .sand .press p { max-width: 380px; }
   .planets .start { justify-content: flex-start; padding-top: 16vh; }
   .planets .press h2 { font-size: clamp(36px, 4.3vw, 66px); }
-  .planets .press p { font-size: clamp(18px, 1.6vw, 24px); }
+  .planets .press p { max-width: 12.5em; font-size: clamp(18px, 1.6vw, 24px); }
   .planets .press .aside { font-size: 16px; }
 }
 @media (max-width: 760px) {
   .claim, .press p, .last p { max-width: 250px; }
   .screens .last { justify-content: flex-start; }
   .last h2 { max-width: none; padding-right: 30px; }
-  .phone { top: 66%; transform: translate(-50%, 0); }
+  .phone { position: static; flex: none; align-self: center; margin-top: 32px; transform: none; }
   .phone > div { zoom: .8; }
   .planets .start { justify-content: flex-start; padding-top: max(92px, 12vh); }
   .planets .claim { margin-bottom: 12px; }

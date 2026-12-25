@@ -39,9 +39,9 @@ async function start(file, size, options = {}) {
       const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, s = document.querySelector('.screens');
       const words = [...s.children[Math.round(s.scrollTop / s.clientHeight)].querySelectorAll('h1, h2, section > p, .dots span')].flatMap((e) => {
         const r = document.createRange(); r.selectNodeContents(e);
-        return [...r.getClientRects()].map((box) => [e.textContent, box]);
+        return (e.matches('.badge') ? [e.getBoundingClientRect()] : [...r.getClientRects()]).map((box) => [e.textContent, box]);
       });
-      return ['.note:not(.out)', '.hint:not(.out)', '.key.up', '.key.down', '.law', '.top'].flatMap((q) => [...document.querySelectorAll(q)].flatMap((o) => words.filter(([, box]) => hit(box, o.getBoundingClientRect())).map(([text]) => `${q} on "${text}"`)));
+      return ['.phone > div', '.note:not(.out)', '.hint:not(.out)', '.key.up', '.key.down', '.law', '.top'].flatMap((q) => [...document.querySelectorAll(q)].flatMap((o) => words.filter(([, box]) => hit(box, o.getBoundingClientRect())).map(([text]) => `${q} on "${text}"`)));
     });
     check(!covered.length, `${name}: nothing covers the words ${what} ${covered}`);
   };
@@ -84,7 +84,7 @@ async function start(file, size, options = {}) {
   await page.close();
 }
 const big = { width: 1440, height: 900 }, small = { width: 390, height: 780 };
-await Promise.all(['index.html', 'sand.html'].flatMap((f) => [start(f, big), start(f, small, { hasTouch: true, isMobile: true }), start(f, { width: 360, height: 660 }, { reducedMotion: 'reduce' })]));
+await Promise.all(['index.html', 'sand.html'].flatMap((f) => [start(f, big), start(f, small, { hasTouch: true, isMobile: true }), start(f, { width: 360, height: 660 }, { reducedMotion: 'reduce' }), start(f, { width: 800, height: 720 }, { reducedMotion: 'reduce' })]));
 await Promise.all(['privacy', 'terms', 'impressum'].map(async (n) => {
   const page = await browser.newPage({ viewport: small });
   await page.goto(`${home}${n}.html`);
