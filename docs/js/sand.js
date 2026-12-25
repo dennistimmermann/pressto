@@ -20,8 +20,6 @@ class Sand extends Site {
     [0.86, 0.345, 0.6, 1, 0.4, 0.2],
     [0.5, 0.8, 0.6, 1, 0.3, 0.7],
   ];
-  // When a gesture is complete, per screen: a long press on release, taps on the last one.
-  fires = [0, 1.2, 0.24, 0.48, 0, 0];
   init() {
     const N = (this.N = this.el.clientWidth < 760 ? 1400 : 3200),
       a = () => new Float32Array(N);
@@ -49,11 +47,7 @@ class Sand extends Site {
     this.front = this.rip[this.rip.length - 1];
   }
   tapped() {}
-  // The next frame rearranges the sand.
-  fire(at) {
-    this.beat = this.now() - this.fires[at];
-    this.done = -1;
-  }
+  fire() {}
   // A random place for a grain: dense in the middle, thinning out with no edge.
   spill() {
     for (;;) {
@@ -129,7 +123,7 @@ class Sand extends Site {
           x += (Math.random() + Math.random() - 1) * 0.013;
           y += (Math.random() + Math.random() - 1) * 0.013;
           if (!solid || this.shape(s, x, y) > 0.05) break;
-          [x, y] = this.spill(); // Not on the lime dots or under Side Note.
+          [x, y] = this.spill(); // Not on the solid shapes or under Side Note.
         }
       this.tx[i] = x;
       this.ty[i] = y;
@@ -139,7 +133,7 @@ class Sand extends Site {
   pulse(s, x, y, beat) {
     const out = (d, q) => (q < 0 ? 0 : Math.exp(-(((d - q * 0.5) / 0.085) ** 2) - q * 1.9) * 0.85);
     if (s === 1 || s === 4) return out(this.shape(s, x, y), beat - this.fires[s]);
-    return Math.max(...this.spots(s).map(([u, v], i) => out(Math.hypot(x - u, y - v) - 0.1, beat - i * 0.24)));
+    return Math.max(...this.spots(s).map(([u, v], i) => out(Math.hypot(x - u, y - v) - 0.1, this.ages[i])));
   }
   draw(g, w, h, t) {
     const still = this.mq.matches,
@@ -147,20 +141,11 @@ class Sand extends Site {
       p = Math.max(0, Math.min(LAST, this.prog())),
       n = w < 760,
       c = this.mix(n ? this.small : this.sky, p),
-      hi = this.lime,
+      hi = this.hi,
       s = Math.max(0, Math.min(LAST, Math.round(this.goal())));
     this.prev = t;
-    if (s !== this.page) {
-      this.page = s;
-      this.beat = t + 0.7;
-      this.done = -1;
-    }
-    const turn = Math.floor((t - this.beat - this.fires[s]) / 3.4);
-    if (!still && turn > this.done) {
-      if (this.done >= 0 && s && s < 4) this.swap(this.k + 1);
-      this.done = turn;
-    }
-    const k = s > 0 && s < 4 ? this.k : s === SIDE ? this.song : 0,
+    const beat = this.round(s, t),
+      k = s > 0 && s < 4 ? this.k : s === SIDE ? this.song : 0,
       idle = !still && s > 0 && s < 5 && this.done < 0;
     const R = n ? c[2] * w : Math.min(c[2] * h, w * 0.33) * (p < 1 ? 1 + (1 - p) * 0.5 : 1),
       cx = c[0] * w,
@@ -193,7 +178,6 @@ class Sand extends Site {
     const LX = (this.lx - cx) / R,
       LY = (this.ly - cy) / R / flat,
       unit = Math.min(1.3, Math.max(1, R / 330)),
-      beat = Math.max(0, t - this.beat) % 3.4,
       spots = s === 2 || s === 3 ? this.spots(s) : [],
       share = 0.68 + 0.32 * Math.min(1, p),
       age = s > 0 && s < 5 ? Math.max(0, 1 - Math.abs(p - s) * 2.4) : 0;
@@ -251,7 +235,7 @@ class Sand extends Site {
     // The press itself: a solid shape that sinks in and glows.
     if (!age) return;
     const sink = (i) => {
-      const q = beat - i * 0.24;
+      const q = s === 4 ? beat : this.ages[i];
       return still || q < 0 ? 0 : Math.exp(-q * 5) * Math.min(1, q * 30);
     };
     const form = (path, on) => {
@@ -274,7 +258,7 @@ class Sand extends Site {
     g.lineJoin = 'round';
     spots.forEach(([x, y], i) => form(() => g.arc(x * R, y * R, R * 0.1 * (1 - sink(i) * 0.16), 0, 6.2832), sink(i)));
     if (s === 1) {
-      const on = still ? 0 : beat < 1.2 ? beat / 1.2 : Math.exp(-(beat - 1.2) * 3),
+      const on = this.load,
         q = R * (1 - on * 0.06);
       form(() => g.roundRect(-0.4 * q, -0.1 * q, 0.8 * q, 0.2 * q, 0.1 * q), on);
     }

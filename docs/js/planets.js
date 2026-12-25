@@ -35,10 +35,6 @@ class Planets extends Site {
       0.35 + Math.random() * 0.6,
     ]);
     this.push = this.spread = this.flood = this.touch = 0;
-    setInterval(() => {
-      const p = this.goal();
-      if (!this.mq.matches && p > 0.5 && p < 3.5 && this.now() - this.since > 3.4) this.swap(this.k + 1);
-    }, 400);
   }
   enters() {
     const r = $('.name').getBoundingClientRect();
@@ -55,16 +51,14 @@ class Planets extends Site {
   tapped() {
     this.push = 1;
   }
-  fire() {
-    this.beat = this.now();
-  }
+  fire() {}
   draw(g, w, h, t) {
     const still = this.mq.matches,
       dt = Math.min(0.1, Math.max(0, t - this.prev)),
       p = Math.max(0, Math.min(LAST, this.prog())),
       n = w < 760,
       c = this.mix(n ? this.narrow : this.sky, p),
-      hi = this.lime,
+      hi = this.hi,
       ink = '#17121F',
       clamp = (v) => Math.max(0, Math.min(1, v));
     this.prev = t;
@@ -107,18 +101,17 @@ class Planets extends Site {
         return v * v * (3 - 2 * v);
       },
       sway = Math.sin(t * 0.25) * 0.07,
-      beat = (t - this.beat) % 3.4,
+      beat = this.round(Math.max(0, Math.min(LAST, Math.round(this.goal()))), t),
       r0 = R * (n ? 0.15 : 0.16);
     const spot = (a) => at(n ? 1.571 - a : a, ring(4)),
-      sink = (q) => (still || q < 0 ? 0 : Math.exp(-q * 5) * Math.min(1, q * 30)),
-      hold = still ? 0 : beat < 1.2 ? beat / 1.2 : Math.exp(-(beat - 1.2) * 3);
+      sink = (q) => (still || q < 0 ? 0 : Math.exp(-q * 5) * Math.min(1, q * 30));
     const s = Math.round(p),
       here = on(s),
       balls = [];
     if (s === 2 || s === 3)
       for (let i = 0; i < s; i++) {
         const [x, y] = spot((i - (s - 1) / 2) * (n ? 0.36 : s > 2 ? 0.62 : 0.7) + sway);
-        balls.push({ x, y, r: r0 * here, q: beat - i * 0.24, col: hi });
+        balls.push({ x, y, r: r0 * here, q: this.ages[i], col: hi });
       }
     // Preferred app: a few apps on the ring, yours is the one that plays.
     if (s === 4)
@@ -127,30 +120,30 @@ class Planets extends Site {
         balls.push({ x, y, r: r0 * here * (i ? 0.62 : 1.3), q: i ? -1 : beat, col: i ? '#7A68A6' : hi, play: !i });
       }
     const len = n ? 0.9 : 1,
-      a0 = n ? 1.571 + len / 2 : -0.32 - len,
+      a0 = n ? 1.8 + len / 2 : -0.32 - len,
       dir = n ? -1 : 1,
       rad = ring(2),
       wide = R * 0.085,
       mid = a0 + (dir * len) / 2;
-    // Every press also sends a soft green pulse outwards from its planet.
-    const pulses = still
-        ? []
-        : s === 1
-          ? [{ x: cx + Math.cos(mid) * rad, y: cy + Math.sin(mid) * rad, q: beat - 1.2, r: 0 }]
-          : balls.filter((b) => b.q > 0),
-      busy = this.rip.length > 0;
-    const green = (x, y) => {
-      let v = 0;
-      for (const b of pulses)
-        if (b.q > 0 && b.q < 2.4) {
-          const d = (Math.hypot(x - b.x, y - b.y) - b.r) / R;
-          v = Math.max(v, Math.exp(-(((d - b.q * 0.6) / 0.11) ** 2) - b.q * 1.8) * 0.85 * here);
-        }
-      return v;
+    // Every press also sends a soft pulse outwards from its planet. A long press first lights up more and more around its bar.
+    const pulses = still ? [] : balls.filter((b) => b.q > 0),
+      busy = this.rip.length > 0,
+      pulse = (d, q) => (q > 0 ? Math.exp(-(((d - q * 0.6) / 0.11) ** 2) - q * 1.8) * 0.85 : 0),
+      // From the edge of the bar, whose ends are round.
+      bar = (x, y) => {
+        const off = Math.atan2(y - cy, x - cx) - mid,
+          a = mid + Math.max(-len / 2, Math.min(len / 2, Math.atan2(Math.sin(off), Math.cos(off))));
+        return Math.max(0, Math.hypot(x - cx - Math.cos(a) * rad, y - cy - Math.sin(a) * rad) - wide) / R;
+      };
+    const glint = (x, y) => {
+      if (still || here < 0.02) return 0;
+      if (s !== 1) return here * pulses.reduce((v, b) => Math.max(v, pulse((Math.hypot(x - b.x, y - b.y) - b.r) / R, b.q)), 0);
+      const d = bar(x, y);
+      return here * Math.max(pulse(d, beat - HOLD), this.load * Math.exp(-((d / (0.1 + 0.6 * this.load)) ** 2)));
     };
     const paint = (x, y, v, size) => {
       const [a, b, q] = busy ? this.nudge(x, y, t, 11) : [0, 0, 0],
-        k = Math.min(1, q + green(x, y));
+        k = Math.min(1, q + glint(x, y));
       this.dot(this.colour(Math.min(1, v), clamp(k * 1.2)), x + a, y + b, size * (1 + k * 0.7));
     };
     // Skipped ahead: no need for the wave any more.
@@ -229,7 +222,7 @@ class Planets extends Site {
       const m = p > 0.5 ? clamp((Math.hypot(x, q[1]) - 0.56) / 0.28) : 1,
         X = cx + x * R,
         Y = top + q[1] * R,
-        a = (busy ? this.nudge(X, Y, t, 11)[2] : 0) * m;
+        a = Math.min(1, (busy ? this.nudge(X, Y, t, 11)[2] : 0) + glint(X, Y)) * m;
       const v = Math.min(1, Math.max((x * ux + q[1] * uy) * (0.6 + 0.65 * side) - z * 0.55 * side, 0) * 1.15 * m + a * 0.3),
         f = F * (0.25 + 0.6 * (1 - z)) * m,
         // First along the edge, away from the top, then towards the middle.
@@ -252,27 +245,30 @@ class Planets extends Site {
       }
     }
     this.flush(g);
-    // Solid shapes that always glow and shrink a little when pressed.
-    const solid = (col, draw) => {
+    // Solid shapes that always glow, and when pressed (on, up to 1) shrink a little and flare up.
+    const solid = (col, on, draw) => {
       g.save();
       g.globalAlpha = here;
       g.fillStyle = g.strokeStyle = col;
       if (col === hi) {
-        g.shadowColor = hi + '99';
-        g.shadowBlur = R * 0.16 * Math.min(2, window.devicePixelRatio || 1);
+        g.shadowColor = hi + Math.round(150 + on * 105).toString(16);
+        g.shadowBlur = R * (0.16 + on * 0.5) * Math.min(2, window.devicePixelRatio || 1);
       }
-      g.beginPath();
-      draw();
+      for (let i = on > 0.05 ? 2 : 1; i; i--) {
+        g.beginPath();
+        draw();
+      }
       g.restore();
     };
     for (const b of balls) {
       if (b.r < 2) continue;
-      const r = b.r * (1 - sink(b.q) * 0.16);
+      const on = sink(b.q),
+        r = b.r * (1 - on * 0.16);
       g.fillStyle = ink;
       g.beginPath();
       g.arc(b.x, b.y, b.r + 5, 0, 6.2832);
       g.fill();
-      solid(b.col, () => {
+      solid(b.col, on, () => {
         g.arc(b.x, b.y, r, 0, 6.2832);
         g.fill();
       });
@@ -291,10 +287,10 @@ class Planets extends Site {
       }
     }
     if (s === 1 && here > 0.02) {
-      const small = 1 - hold * 0.1,
+      const small = 1 - this.load * 0.1,
         z = wide * small * here,
         cut = wide / rad + len * (1 - small) * 0.25;
-      solid(hi, () => {
+      solid(hi, this.load, () => {
         g.lineCap = 'round';
         g.lineWidth = z * 2;
         g.arc(cx, cy, rad, a0 + dir * cut, a0 + dir * (len - cut), dir < 0);
