@@ -67,14 +67,18 @@ class Site {
     // Pressto, Press to, a ping from the gap, then one dot after another.
     if (this.mq.matches) this.set({ apart: true, dots: 3 });
     else {
-      setTimeout(() => this.set({ apart: true }), 1100);
-      setTimeout(() => this.ping(), 3350);
-      for (const n of [1, 2, 3]) setTimeout(() => this.set({ dots: n }), 3500 + n * 420);
+      const at = this.enters();
+      setTimeout(() => this.set({ apart: true }), at);
+      setTimeout(() => this.ping(), at + 2250);
+      for (const n of [1, 2, 3]) setTimeout(() => this.set({ dots: n }), at + 2400 + n * 420);
     }
 
     this.mq.addEventListener('change', () => this.loop());
     this.loop();
   }
+
+  // When the headline splits, in ms.
+  enters() { return 1100; }
 
   set(change) {
     const s = Object.assign(this.state, change);

@@ -40,7 +40,14 @@ class Planets extends Site {
       if (!this.mq.matches && p > 0.5 && p < 3.5 && this.now() - this.since > 3.4) this.swap(this.k + 1);
     }, 400);
   }
-  // Behind the wave of the headline's ping the planet fades in and the stars go out.
+  enters() {
+    const r = $('.name').getBoundingClientRect();
+    this.root.style.setProperty('--drop', innerHeight / 2 - r.top - r.height / 2 + 'px');
+    this.root.classList.add('centred');
+    setTimeout(() => this.root.classList.remove('centred'), 700);
+    return 2000;
+  }
+  // Behind the wave of the headline's ping the planet lights up and the stars go out.
   pinged() {
     this.push = 0.8;
     this.front ??= this.rip[this.rip.length - 1];
@@ -158,6 +165,8 @@ class Planets extends Site {
     // Stars: all over at first, dimmer behind the words. Later only the mouse brings them out, and they make way for it.
     this.touch += ((still || free ? 0 : 1) - this.touch) * 0.08;
     const words = p < 0.5 ? [$('.claim'), $('.name')].map((e) => e.getBoundingClientRect()) : [],
+      // From 0 on the words to 1 well clear of them.
+      clear = (x, y) => words.reduce((v, b) => Math.min(v, Math.hypot(Math.max(0, b.left - x, x - b.right), Math.max(0, b.top - y, y - b.bottom)) / 50), 1),
       glow = Math.min(330, Math.max(w, h) * 0.24);
     this.stars.forEach(([sx, sy, size, light], i) => {
       const x = sx * w + Math.sin(t * 0.5 + i) * 5,
@@ -174,9 +183,35 @@ class Planets extends Site {
         Y = y + dy * away;
       // None in front of the planet.
       if (gone > 0.3 && Math.hypot(X - cx, Y - cy) < R + 8) return;
-      const clear = words.reduce((v, b) => Math.min(v, Math.hypot(Math.max(0, b.left - X, X - b.right), Math.max(0, b.top - Y, Y - b.bottom)) / 50), 1);
-      paint(X, Y, Math.min(0.99, light + near * 0.4), size * see * (1 + near * 0.6) * (0.35 + 0.65 * clear));
+      paint(X, Y, Math.min(0.99, light + near * 0.4), size * see * (1 + near * 0.6) * (0.35 + 0.65 * clear(X, Y)));
     });
+    // The reveal: the ping's wave sets the planet alight at its top, the fire runs along the edge and over the surface, while
+    // the planet comes up and its spin slows down.
+    const since = this.front ? t - this.front.t : -1,
+      skip = clamp(p * 2),
+      slow = (v) => 1 - (1 - v) ** 3,
+      late = (1 - skip) * (1 - slow(clamp(since / 3.6))),
+      top = cy + late * h * 0.13,
+      burn = since - (this.front ? Math.max(0, cy - R - this.front.y) / 620 : 0);
+    if (burn > 0 && burn < 4 && skip < 1) {
+      const heat = Math.min(1, burn * 3) * Math.exp(-burn * 1.1) * (1 - skip),
+        halo = g.createRadialGradient(cx, top, R * 0.96, cx, top, R * 1.5);
+      for (const [at, share] of [[0, 0], [0.08, 0.5], [0.3, 0.17], [1, 0]]) halo.addColorStop(at, hi + Math.round(share * heat * 255).toString(16).padStart(2, '0'));
+      g.fillStyle = halo;
+      g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 4; k++) {
+        const age = burn - k * 0.22,
+          fade = (1 - clamp(age / 2.6)) ** 2 * (1 - skip),
+          r = R * (1 + slow(clamp(age / 2.6)) * (0.95 - k * 0.12));
+        if (age <= 0 || fade < 0.02) continue;
+        for (let i = 0; i < 260; i++) {
+          const a = (i / 260) * 6.28318 + k * 0.012 + t * 0.05,
+            x = cx + Math.cos(a) * r,
+            y = top + Math.sin(a) * r;
+          if (y < h) this.dot(this.colour(0.3 + fade * 0.6, fade), x, y, (0.6 + 2 * fade) * clear(x, y));
+        }
+      }
+    }
     // Eclipse: the light falls on the planet from wherever it is. The middle stays dark for the words.
     const dx = LX - cx,
       dy = LY - cy,
@@ -184,7 +219,7 @@ class Planets extends Site {
       ux = dx / D,
       uy = dy / D,
       side = Math.min(1, D / R),
-      th = t * 0.05 + p * 0.5,
+      th = t * 0.05 + p * 0.5 - late * 2.4,
       ca = Math.cos(th),
       sa = Math.sin(th);
     for (const q of this.pts) {
@@ -193,12 +228,16 @@ class Planets extends Site {
       if (z < 0) continue;
       const m = p > 0.5 ? clamp((Math.hypot(x, q[1]) - 0.56) / 0.28) : 1,
         X = cx + x * R,
-        Y = cy + q[1] * R,
+        Y = top + q[1] * R,
         a = (busy ? this.nudge(X, Y, t, 11)[2] : 0) * m;
       const v = Math.min(1, Math.max((x * ux + q[1] * uy) * (0.6 + 0.65 * side) - z * 0.55 * side, 0) * 1.15 * m + a * 0.3),
         f = F * (0.25 + 0.6 * (1 - z)) * m,
-        u = Math.max(v, f);
-      this.dot(this.colour(u, clamp(a * 1.2)), X, Y, R * (0.003 + 0.0075 * u) * (0.5 + 0.5 * Math.min(1, z * 3 + 0.3)) * shown(X, Y));
+        // First along the edge, away from the top, then towards the middle.
+        lit = skip === 1 ? 9 : burn - Math.acos(-q[1]) * 0.42 - z * 0.75,
+        open = Math.max(skip, slow(clamp(lit / 0.7))),
+        flare = lit > 0 ? (1 - skip) * Math.min(1, lit * 7) * Math.exp(-lit * 1.5) : 0,
+        u = Math.max(v, f, flare * 0.95);
+      this.dot(this.colour(u, clamp(Math.max(a * 1.2, flare * 1.5))), X, Y, R * (0.003 + 0.0075 * u) * (0.5 + 0.5 * Math.min(1, z * 3 + 0.3)) * open * (1 + flare * 0.5));
     }
     // Orbit: rings that tilt from screen to screen and open up on a press.
     for (let k = 0; k < 6; k++) {

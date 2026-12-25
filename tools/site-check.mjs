@@ -30,7 +30,7 @@ async function start(file, size, options = {}) {
   const shot = (what) => page.screenshot({ path: join(out, `${name}-${what}.png`) });
   const screen = () => page.evaluate(() => { const s = document.querySelector('.screens'); return s.scrollTop / s.clientHeight; });
   await page.goto(home + file);
-  await page.waitForTimeout(options.reducedMotion ? 600 : 6500);
+  await page.waitForTimeout(options.reducedMotion ? 600 : 7700);
   await shot(0);
 
   // The words of the open screen must not lie under anything fixed.
