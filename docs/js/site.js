@@ -179,7 +179,7 @@ class Site {
 
     const beat = Math.max(0, t - this.beat) % ROUND, own = t - this.taps.at(-1) < 2.4;
     this.ages = [0, 1, 2].map((i) => own ? t - (this.taps[i] ?? Infinity) : beat - i * GAP);
-    const goal = this.holding ? Math.min(1, beat / HELD) : beat < HOLD ? beat / HOLD : Math.exp((HOLD - beat) * 3);
+    const goal = this.holding ? Math.min(1, beat / HELD) : beat < HOLD ? beat / HOLD : Math.exp((HOLD - beat) * 6);
     this.load = still ? 0 : this.load + (goal - this.load) * .4;
     return beat;
   }
