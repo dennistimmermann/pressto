@@ -4,17 +4,19 @@ class Planets extends Site {
   // Per screen: planet x, y, radius (share of width / height), ring flatness and turn, where the light rests.
   sky = [
     [0.5, 1.06, 0.52, 0.2, -0.16, 0.74, 0.5],
-    [0.5, 0.5, 0.33, 1, 0, 0.2, 0.22],
-    [0.5, 0.5, 0.33, 0.42, -0.42, 0.8, 0.2],
-    [0.5, 0.5, 0.33, 0.42, 0.42, 0.78, 0.8],
-    [0.5, 0.5, 0.33, 1, 0, 0.82, 0.3],
-    [0.5, 0.5, 0.33, 0.42, -0.3, 0.72, 0.2],
-    [0.42, 1.95, 0.4, 0.42, 0.2, 0.5, 0.5],
-    [0.5, 0.5, 0.33, 1, 0, 0.75, 0.75],
-    [0.5, 0.5, 0.35, 1, 0, 0.3, 0.9],
+    [0.5, 0.5, 0.28, 1, 0, 0.2, 0.22],
+    [0.5, 0.5, 0.28, 0.42, -0.42, 0.8, 0.2],
+    [0.5, 0.5, 0.28, 0.42, 0.42, 0.78, 0.8],
+    [0.5, 0.5, 0.28, 1, 0, 0.82, 0.3],
+    [0.5, 0.5, 0.28, 0.42, -0.3, 0.72, 0.2],
+    [0.5, 0.5, 0.3, 1, 0, 0.3, 0.9],
   ];
-  // On phones it rises from below here, clear of the words.
-  low = { 5: [0.3, 1.04, 0.4, 0.42, -0.3, 0.5, 0.7], 7: [0.3, 1.04, 0.4, 0.42, 0.3, 0.2, 0.7] };
+  // On phones the rings open wider, so the small planets on them pass below the words, and Side Note's planet rises from below.
+  low = {
+    2: [0.5, 0.5, 0.28, 0.78, 0.3, 0.8, 0.2],
+    3: [0.5, 0.5, 0.28, 0.78, 0.5, 0.78, 0.8],
+    5: [0.3, 1.04, 0.4, 0.42, -0.3, 0.5, 0.7],
+  };
   init() {
     this.pts = [];
     const n = 3800;
@@ -25,15 +27,16 @@ class Planets extends Site {
       this.pts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
     }
     this.narrow = this.sky.map((row, i) => this.low[i] || row);
-    this.push = 0;
-    this.flood = 0;
+    this.push = this.spread = this.flood = 0;
     setInterval(() => {
       const p = this.goal();
       if (!this.mq.matches && p > 0.5 && p < 3.5 && this.now() - this.since > 3.4) this.swap(this.k + 1);
     }, 400);
   }
+  // The headline's ping clears the grid and reveals the planet behind its wave.
   pinged() {
     this.push = 0.8;
+    this.front ??= this.rip[this.rip.length - 1];
   }
   tapped() {
     this.push = 1;
@@ -51,7 +54,7 @@ class Planets extends Site {
       ink = '#17121F',
       clamp = (v) => Math.max(0, Math.min(1, v));
     this.prev = t;
-    const R = Math.min(c[2] * h, w * (p < 1 ? 0.95 - 0.51 * p : 0.44)),
+    const R = Math.min(c[2] * h, w * (p < 1 ? 0.95 - 0.58 * p : 0.37)),
       cx = c[0] * w,
       cy = c[1] * h + (n && p > LAST - 1 ? (p - LAST + 1) * h * 0.22 : 0);
     // The light: the pointer, or its resting place for this screen.
@@ -71,10 +74,12 @@ class Planets extends Site {
       goal = near3 * (this.k === 0 ? 0.95 : 0.12);
     this.flood = still ? goal : this.flood + (goal - this.flood) * 0.08;
     this.push = still ? 0 : this.push * Math.exp(-dt * 2.2);
+    this.spread += (this.push - this.spread) * 0.2;
     const F = this.flood,
       flat = c[3],
       ct = Math.cos(c[4]),
       st = Math.sin(c[4]),
+      ring = (k) => R * (1.13 + 0.085 * k * (1 + this.spread * 0.9) + this.spread * 0.05),
       at = (a, r) => {
         const X = Math.cos(a) * r,
           Y = Math.sin(a) * r * flat;
@@ -88,7 +93,7 @@ class Planets extends Site {
       sway = Math.sin(t * 0.25) * 0.07,
       beat = (t - this.beat) % 3.4,
       r0 = R * (n ? 0.15 : 0.16);
-    const spot = (a) => (n ? [cx + Math.cos(1.571 - a) * R * 1.34, cy + Math.sin(1.571 - a) * R * 1.34] : at(a, R * 1.5)),
+    const spot = (a) => at(n ? 1.571 - a : a, ring(4)),
       sink = (q) => (still || q < 0 ? 0 : Math.exp(-q * 5) * Math.min(1, q * 30)),
       hold = still ? 0 : beat < 1.2 ? beat / 1.2 : Math.exp(-(beat - 1.2) * 3);
     const s = Math.round(p),
@@ -96,7 +101,7 @@ class Planets extends Site {
       balls = [];
     if (s === 2 || s === 3)
       for (let i = 0; i < s; i++) {
-        const [x, y] = spot((i - (s - 1) / 2) * (n ? 0.4 : s > 2 ? 0.62 : 0.7) + sway);
+        const [x, y] = spot((i - (s - 1) / 2) * (n ? 0.36 : s > 2 ? 0.62 : 0.7) + sway);
         balls.push({ x, y, r: r0 * here, q: beat - i * 0.24, col: hi });
       }
     // Preferred app: a few apps on the ring, yours is the one that plays.
@@ -108,7 +113,7 @@ class Planets extends Site {
     const len = n ? 0.9 : 1,
       a0 = n ? 1.571 + len / 2 : -0.32 - len,
       dir = n ? -1 : 1,
-      rad = R * (n ? 1.34 : 1.32),
+      rad = ring(2),
       wide = R * 0.085,
       mid = a0 + (dir * len) / 2;
     // Every press also sends a soft green pulse outwards from its planet.
@@ -130,32 +135,27 @@ class Planets extends Site {
     const paint = (x, y, v, size) => {
       const [a, b, q] = busy ? this.nudge(x, y, t, 11) : [0, 0, 0],
         k = Math.min(1, q + green(x, y));
-      this.dot(this.colour(Math.min(1, v), clamp(k * 1.2)), x + a, y + b, size + k * 1.3);
+      this.dot(this.colour(Math.min(1, v), clamp(k * 1.2)), x + a, y + b, size * (1 + k * 0.7));
     };
-    // Torch: a still grid that only shows where light or a press reaches it.
-    const gap = Math.max(17, w / 78),
-      reach = Math.min(w, h) * 0.4,
-      show = Math.max(0, 1 - Math.abs(p - SIDE - 1) * 1.6),
-      half = n ? w * 0.31 : Math.min(h * 0.35, w * 0.24),
-      ox = n ? w * 0.38 : w * 0.6,
-      oy = n ? h * 0.31 : h * 0.5;
-    for (let y = gap / 2; y < h; y += gap)
-      for (let x = gap / 2; x < w; x += gap) {
-        if (Math.hypot(x - cx, y - cy) < R + 8) continue;
-        const l = Math.max(0, 1 - Math.hypot(x - LX, y - LY) / reach),
-          v = Math.min(0.99, l * l * 0.85 + F * 0.42 * (0.75 + 0.25 * Math.sin(x * 0.01 + y * 0.013 + t * 0.5)));
-        // The song's cover, printed on the grid; the next one spreads from the buttons.
-        const X = (x - ox) / half,
-          Y = (y - oy) / half;
-        if (show && Math.max(Math.abs(X), Math.abs(Y)) < 1) {
-          const f = still ? 1 : clamp(((t - this.sang) * 900 - Math.hypot(w - x, h / 2 - y)) / 160),
-            u = (covers[this.was](X, Y) * (1 - f) + covers[this.song](X, Y) * f) * show,
-            flash = 4 * f * (1 - f) * show;
-          this.dot(this.colour(Math.max(v, 0.22 * show + u * 0.77), flash), x, y, Math.max(0.9 + v * 2, gap * (0.07 * show + 0.36 * u)));
-          continue;
+    // Skipped ahead: no need for the wave any more.
+    if (still || p > 0.5) this.front ??= { x: 0, y: 0, t: -9 };
+    // How far the ping's wave has passed a point, from 0 to 1.
+    const passed = (x, y) => (this.front ? clamp(((t - this.front.t) * 620 - Math.hypot(x - this.front.x, y - this.front.y)) / 160) : 0),
+      shown = (x, y) => Math.max(passed(x, y), clamp(p * 2)),
+      reach = Math.min(w, h) * 0.4;
+    // Torch: the start page opens on a still grid, dimmer behind the words, until the wave has passed.
+    if (p < 0.5 && (!this.front || t - this.front.t < 5)) {
+      const gap = Math.max(17, w / 78),
+        a = $('.claim').getBoundingClientRect(),
+        b = $('.name').getBoundingClientRect();
+      for (let y = gap / 2; y < h; y += gap)
+        for (let x = gap / 2; x < w; x += gap) {
+          const l = Math.max(0, 1 - Math.hypot(x - LX, y - LY) / reach),
+            off = Math.hypot(Math.max(0, Math.abs(x - w / 2) - Math.max(a.width, b.width) / 2), Math.max(0, a.top - y, y - b.bottom)),
+            v = 0.46 + l * l * 0.45;
+          paint(x, y, v, (0.9 + v * 2) * (1 - passed(x, y)) * (1 - p * 2) * (0.35 + 0.65 * clamp(off / 60)));
         }
-        paint(x, y, v, 0.9 + v * 2);
-      }
+    }
     // Eclipse: the light falls on the planet from wherever it is. The middle stays dark for the words.
     const dx = LX - cx,
       dy = LY - cy,
@@ -177,18 +177,18 @@ class Planets extends Site {
       const v = Math.min(1, Math.max((x * ux + q[1] * uy) * (0.6 + 0.65 * side) - z * 0.55 * side, 0) * 1.15 * m + a * 0.3),
         f = F * (0.25 + 0.6 * (1 - z)) * m,
         u = Math.max(v, f);
-      this.dot(this.colour(u, clamp(a * 1.2)), X, Y, R * (0.003 + 0.0075 * u) * (0.5 + 0.5 * Math.min(1, z * 3 + 0.3)));
+      this.dot(this.colour(u, clamp(a * 1.2)), X, Y, R * (0.003 + 0.0075 * u) * (0.5 + 0.5 * Math.min(1, z * 3 + 0.3)) * shown(X, Y));
     }
     // Orbit: rings that tilt from screen to screen and open up on a press.
     for (let k = 0; k < 6; k++) {
-      const r = R * 1.13 + R * (0.085 * k * (1 + this.push * 0.9)) + this.push * R * 0.05,
+      const r = ring(k),
         m = Math.round(150 + k * 12);
       for (let i = 0; i < m; i++) {
         const [x, y, behind] = at((i / m) * 6.28318 + t * (0.03 - k * 0.003) * (k % 2 ? -1 : 1), r);
         if (behind && Math.hypot(x - cx, y - cy) < R + 5) continue;
         const l = Math.max(0, 1 - Math.hypot(x - LX, y - LY) / (reach * 1.7)),
           v = Math.min(0.99, 0.12 + l * 0.75 * (1 - k * 0.09) + F * 0.3 + this.push * 0.15);
-        paint(x, y, v, 1 + v * 1.7);
+        paint(x, y, v, (1 + v * 1.7) * shown(x, y));
       }
     }
     this.flush(g);

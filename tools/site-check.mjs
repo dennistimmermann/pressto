@@ -56,13 +56,13 @@ async function start(file, size, options = {}) {
     check(Math.abs(await screen() - at) < .02, `${name}: ${taps ? taps + ' taps' : 'long press'} opens its screen, note "${await page.textContent('.hint')}"`);
     await shot(at);
   }
-  for (const n of [4, 5, 6, 7, 8]) {
+  for (const n of [4, 5, 6]) {
     await page.evaluate((n) => { const s = document.querySelector('.screens'); s.scrollTo({ top: n * s.clientHeight, behavior: 'instant' }); }, n);
     await page.waitForTimeout(options.reducedMotion ? 600 : 3000);
     await shot(n);
     const free = await page.evaluate(() => [...document.querySelectorAll('.law a')].every((a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === a; }));
     await clear(`on screen ${n}`);
-    if (n > 4 && n < 8) {
+    if (n === 5) {
       const title = () => page.textContent('.note b'), before = await title();
       for (let i = 0; i < 2; i++) { await key.click(); await page.waitForTimeout(60); }
       await page.waitForTimeout(1300);

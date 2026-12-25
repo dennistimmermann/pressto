@@ -9,19 +9,15 @@ class Sand extends Site {
     [0.66, 0.5, 0.44, 1, 0.5, 0.8],
     [0.66, 0.5, 0.44, 1, 0.8, 0.25],
     [0.92, 0.5, 0.46, 1, 0.6, 0.25],
-    [0.6, 0.5, 0.44, 1, 0.7, 0.3],
-    [0.92, 0.5, 0.46, 1, 0.6, 0.75],
     [0.5, 0.5, 0.5, 1, 0.3, 0.85],
   ];
   small = [
     [0.5, 0.5, 0.85, 1, 0.6, 0.25],
-    [0.45, 0.35, 0.4, 1, 0.7, 0.2],
-    [0.45, 0.35, 0.4, 1, 0.3, 0.2],
-    [0.45, 0.35, 0.4, 1, 0.6, 0.5],
-    [0.45, 0.35, 0.4, 1, 0.7, 0.2],
+    [0.5, 0.33, 0.4, 1, 0.7, 0.2],
+    [0.5, 0.33, 0.4, 1, 0.3, 0.2],
+    [0.5, 0.33, 0.4, 1, 0.6, 0.5],
+    [0.5, 0.33, 0.4, 1, 0.7, 0.2],
     [0.86, 0.345, 0.6, 1, 0.4, 0.2],
-    [0.37, 0.35, 0.4, 1, 0.5, 0.2],
-    [0.86, 0.345, 0.6, 1, 0.4, 0.5],
     [0.5, 0.8, 0.6, 1, 0.3, 0.7],
   ];
   // When a gesture is complete, per screen: a long press on release, taps on the last one.
@@ -109,7 +105,7 @@ class Sand extends Site {
         return u + (Math.sin((15 + k * 1.5) * d) * Math.cos([6, 4, 8, 5][k] * Math.atan2(y - b, x - a))) / (1 + d);
       }, 0);
     if (s === 3) return this.spots(s).reduce((u, [a, b]) => u + Math.cos(K * Math.hypot(x - a, y - b)), 0);
-    if (s >= SIDE && s < LAST) return Math.cos((22 + k * 4) * this.shape(s, x, y) + 0.6) + [0, 0.5, 0.8, 0.5][k] * Math.cos((4 + k * 3) * y);
+    if (s === SIDE) return Math.cos((22 + k * 4) * this.shape(s, x, y) + 0.6) + [0, 0.5, 0.8, 0.5][k] * Math.cos((4 + k * 3) * y);
     return Math.cos((s === LAST ? 34 : K + 4) * this.shape(s, x, y) + 0.6);
   }
   settle(s, k, idle) {
@@ -118,14 +114,6 @@ class Sand extends Site {
     for (let i = 0; i < this.N; i++) {
       let x = this.hx[i],
         y = this.hy[i];
-      // The song's cover: more sand where it is brighter.
-      if (s === SIDE + 1) {
-        do [x, y] = [Math.random() * 2 - 1, Math.random() * 2 - 1];
-        while (Math.random() > 0.015 + covers[k](x, y) ** 2);
-        this.tx[i] = x * 0.82;
-        this.ty[i] = y * 0.82;
-        continue;
-      }
       if (s || !this.loose)
         for (let go = 0; go < 6; go++) {
           if (!idle)
@@ -172,7 +160,7 @@ class Sand extends Site {
       if (this.done >= 0 && s && s < 4) this.swap(this.k + 1);
       this.done = turn;
     }
-    const k = s > 0 && s < 4 ? this.k : s >= SIDE && s < LAST ? this.song : 0,
+    const k = s > 0 && s < 4 ? this.k : s === SIDE ? this.song : 0,
       idle = !still && s > 0 && s < 5 && this.done < 0;
     const R = n ? c[2] * w : Math.min(c[2] * h, w * 0.33) * (p < 1 ? 1 + (1 - p) * 0.5 : 1),
       cx = c[0] * w,

@@ -14,8 +14,8 @@ const covers = [
   (x, y) => (y < .2 ? step(.62 - Math.hypot(x, y - .2)) : (.5 + .5 * Math.cos((y - .32) * 24)) * step(1.05 - Math.abs(x) - (y - .2) * .5)),
 ];
 const step = (v) => Math.max(0, Math.min(1, v * 9 + .5));
-// The screens with Side Note, and the last one.
-const SIDE = 5, LAST = 8;
+// The screen with Side Note, and the last one.
+const SIDE = 5, LAST = 6;
 const $ = (query) => document.querySelector(query);
 
 // The start page without its picture, which Planets and Sand draw: init(), draw(), pinged() after the headline's ping, tapped()
@@ -37,9 +37,8 @@ class Site {
   beat = 0;
   since = 0;
   prev = 0;
-  look = 0;
+  open = false;
   song = 0;
-  was = 0;
   sang = -9;
   at = .2;
   playing = true;
@@ -116,7 +115,7 @@ class Site {
   }
   // n: 0 for a long press, else the number of taps.
   act(name, n) {
-    if (this.look) return this.control(name, n);
+    if (this.open) return this.control(name, n);
     if (n !== 1) {
       const at = [1, 0, 2, 3][n], here = Math.round(this.goal()) === at;
       this.tap(name);
@@ -129,18 +128,18 @@ class Site {
     this.back = setTimeout(() => this.set({ on: false }), 2600);
   }
 
-  // Side Note: which of its screens is open, and the note sliding out once it is.
+  // Side Note slides out once its screen is open.
   enter() {
-    const n = Math.round(this.goal()), look = n >= SIDE && n < LAST ? n - SIDE + 1 : 0, note = $('.note');
-    if (look === this.look) return;
-    this.look = look;
+    const open = Math.round(this.goal()) === SIDE, note = $('.note');
+    if (open === this.open) return;
+    this.open = open;
     this.since = this.sang = this.now();
-    this.root.classList.toggle('noted', look > 0);
+    this.root.classList.toggle('noted', open);
     note.classList.add('out');
     clearTimeout(this.entering);
-    if (look) this.entering = setTimeout(() => { note.dataset.look = look; this.said = ''; this.write(); note.classList.remove('out'); }, 380);
+    if (open) this.entering = setTimeout(() => { this.said = ''; this.write(); note.classList.remove('out'); }, 380);
   }
-  // On its screens the buttons control the music.
+  // There the buttons control the music.
   control(name, n) {
     if (n !== 1) this.tap(name);
     if (n === 2) return this.next(name === 'Up' ? 1 : 3);
@@ -153,7 +152,6 @@ class Site {
   next(by) {
     clearTimeout(this.saying);
     this.said = '';
-    this.was = this.song;
     this.song = (this.song + by) % songs.length;
     this.sang = this.now();
     this.at = 0;
@@ -161,7 +159,7 @@ class Site {
     this.change();
   }
   play() {
-    if (!this.look || !this.playing) return;
+    if (!this.open || !this.playing) return;
     this.at = Math.min(1, this.at + .004);
     $('.note').style.setProperty('--at', this.at);
     if (!this.mq.matches && !this.said && this.now() - this.sang > 6) this.next(1);
@@ -174,20 +172,13 @@ class Site {
     this.kick();
   }
   write() {
-    const note = $('.note'), [title, artist] = this.said ? [this.said, ''] : songs[this.song], b = note.querySelector('b');
+    const note = $('.note'), [title, artist] = this.said ? [this.said, ''] : songs[this.song];
     note.classList.toggle('name', !!this.said);
-    b.textContent = title;
+    note.querySelector('b').textContent = title;
     note.querySelector('span').textContent = artist;
     note.style.setProperty('--at', this.at);
     // As in the app: a triangle says that it now plays.
     note.querySelector('path').setAttribute('d', this.playing ? 'M8 5v14l11-7z' : 'M6 5h4v14H6zM14 5h4v14h-4z');
-    // As type alone, the title fills the height.
-    b.style.fontSize = '';
-    if (note.dataset.look === '3') {
-      b.style.fontSize = '100px';
-      const room = note.clientHeight * .98 / b.offsetHeight * 100;
-      b.style.fontSize = Math.min(room, note.clientHeight * .24, innerWidth * .2) + 'px';
-    }
     const c = note.querySelector('canvas'), g = c.getContext('2d'), n = 17, size = c.width = c.height = 510, gap = size / n;
     for (let i = 0; i < n * n; i++) {
       const x = (i % n + .5) * gap, y = (Math.floor(i / n) + .5) * gap, u = covers[this.song](x / size * 2 - 1, y / size * 2 - 1);
