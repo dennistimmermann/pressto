@@ -12,8 +12,8 @@
  <string name="notice_material_text" translatable="false">Copyright Google LLC</string>
  <string name="notice_kotlin" translatable="false">Kotlin</string>
  <string name="notice_kotlin_text" translatable="false">Copyright JetBrains s.r.o. and Kotlin Programming Language contributors</string>
- <string name="notice_unbounded" translatable="false">Unbounded</string>
- <string name="notice_unbounded_text" translatable="false">Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)\n\n%1$s’s wordmark is set in Unbounded Bold, unchanged.</string>
+ <string name="notice_manrope" translatable="false">Manrope</string>
+ <string name="notice_manrope_text" translatable="false">Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)\n\n%1$s’s wordmark is set in Manrope Bold, unchanged.</string>
  <string name="volume_up">Volume up</string>
  <string name="volume_down">Volume down</string>
  <string name="play_pause">Play / pause</string>

@@ -289,8 +289,8 @@ fun Notice(title:String, text:String, container:Color, content:Color, action:Str
 val plum = Color(0xFF17121F)
 val gold = Color(0xFFFFCB47)
 
-// The wordmark's face (W3): Unbounded, a variable font, at Bold.
-private val unbounded = FontFamily(Font(R.font.unbounded,FontWeight.Bold,variationSettings=FontVariation.Settings(FontVariation.weight(700))))
+// The wordmark's face: Manrope, a variable font, at Bold.
+private val manrope = FontFamily(Font(R.font.manrope,FontWeight.Bold,variationSettings=FontVariation.Settings(FontVariation.weight(700))))
 
 // Logo and wordmark, read as the app's name.
 @Composable
@@ -298,6 +298,6 @@ fun Lockup(logo:Dp, size:TextUnit, modifier:Modifier=Modifier) {
     val name = stringResource(R.string.app_name)
     Row(modifier.clearAndSetSemantics { contentDescription=name },Arrangement.spacedBy(logo*0.29f),Alignment.CenterVertically) {
         Image(painterResource(R.drawable.mark),null,Modifier.size(logo).background(plum,CircleShape))
-        Text(name,fontFamily=unbounded,fontSize=size,lineHeight=size,letterSpacing=(-0.5).sp)
+        Text(name,fontFamily=manrope,fontSize=size,lineHeight=size,letterSpacing=(-0.5).sp)
     }
 }

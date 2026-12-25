@@ -442,7 +442,7 @@ private val notices = listOf(
     Triple(R.string.notice_androidx,R.string.notice_androidx_text,apacheLicence),
     Triple(R.string.notice_material,R.string.notice_material_text,apacheLicence),
     Triple(R.string.notice_kotlin,R.string.notice_kotlin_text,apacheLicence),
-    Triple(R.string.notice_unbounded,R.string.notice_unbounded_text,R.string.ofl to R.raw.ofl),
+    Triple(R.string.notice_manrope,R.string.notice_manrope_text,R.string.ofl to R.raw.ofl),
 )
 
 @Composable
