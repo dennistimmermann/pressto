@@ -34,7 +34,7 @@ class Planets extends Site {
       0.7 + Math.random() ** 3 * 1.9,
       0.35 + Math.random() * 0.6,
     ]);
-    this.push = this.spread = this.flood = this.touch = 0;
+    this.push = this.spread = this.touch = 0;
   }
   enters() {
     const r = $('.name').getBoundingClientRect();
@@ -79,14 +79,10 @@ class Planets extends Site {
     this.lx += (gx - this.lx) * e;
     this.ly += (gy - this.ly) * e;
     const LX = this.lx,
-      LY = this.ly,
-      near3 = Math.max(0, 1 - Math.abs(p - 3) * 1.5),
-      goal = near3 * (this.k === 0 ? 0.95 : 0.12);
-    this.flood = still ? goal : this.flood + (goal - this.flood) * 0.08;
+      LY = this.ly;
     this.push = still ? 0 : this.push * Math.exp(-dt * 2.2);
     this.spread += (this.push - this.spread) * 0.2;
-    const F = this.flood,
-      flat = c[3],
+    const flat = c[3],
       ct = Math.cos(c[4]),
       st = Math.sin(c[4]),
       ring = (k) => R * (1.13 + 0.085 * k * (1 + this.spread * 0.9) + this.spread * 0.05),
@@ -224,12 +220,11 @@ class Planets extends Site {
         Y = top + q[1] * R,
         a = Math.min(1, (busy ? this.nudge(X, Y, t, 11)[2] : 0) + glint(X, Y)) * m;
       const v = Math.min(1, Math.max((x * ux + q[1] * uy) * (0.6 + 0.65 * side) - z * 0.55 * side, 0) * 1.15 * m + a * 0.3),
-        f = F * (0.25 + 0.6 * (1 - z)) * m,
         // First along the edge, away from the top, then towards the middle.
         lit = skip === 1 ? 9 : burn - Math.acos(-q[1]) * 0.42 - z * 0.75,
         open = Math.max(skip, slow(clamp(lit / 0.7))),
         flare = lit > 0 ? (1 - skip) * Math.min(1, lit * 7) * Math.exp(-lit * 1.5) : 0,
-        u = Math.max(v, f, flare * 0.95);
+        u = Math.max(v, flare * 0.95);
       this.dot(this.colour(u, clamp(Math.max(a * 1.2, flare * 1.5))), X, Y, R * (0.003 + 0.0075 * u) * (0.5 + 0.5 * Math.min(1, z * 3 + 0.3)) * open * (1 + flare * 0.5));
     }
     // Orbit: rings that tilt from screen to screen and open up on a press.
@@ -240,7 +235,7 @@ class Planets extends Site {
         const [x, y, behind] = at((i / m) * 6.28318 + t * (0.03 - k * 0.003) * (k % 2 ? -1 : 1), r);
         if (behind && Math.hypot(x - cx, y - cy) < R + 5) continue;
         const l = Math.max(0, 1 - Math.hypot(x - LX, y - LY) / (reach * 1.7)),
-          v = Math.min(0.99, 0.12 + l * 0.75 * (1 - k * 0.09) + F * 0.3 + this.push * 0.15);
+          v = Math.min(0.99, 0.12 + l * 0.75 * (1 - k * 0.09) + this.push * 0.15);
         paint(x, y, v, (1 + v * 1.7) * shown(x, y));
       }
     }
