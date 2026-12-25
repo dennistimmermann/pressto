@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.*

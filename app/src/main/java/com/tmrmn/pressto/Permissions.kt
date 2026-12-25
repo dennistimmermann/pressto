@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-// What Accessibility is used for and what Skippy never does with it, shared by its page and onboarding.
+// What Accessibility is used for and what Pressto never does with it, shared by its page and onboarding.
 private val does = listOf(
     R.drawable.ic_volume_up to R.string.notice,
     R.drawable.ic_touch_app to R.string.act,

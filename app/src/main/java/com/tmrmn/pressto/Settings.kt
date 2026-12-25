@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -28,7 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// The main screen: sections Gestures, Behaviour, Extras, Permissions and About, under a notice while Skippy's service is off.
+// The main screen: sections Gestures, Behaviour, Extras, Permissions and About, under a notice while Pressto's service is off.
 @Composable
 fun Settings() {
     val c = context()
@@ -42,7 +42,7 @@ fun Settings() {
             Notice(string(R.string.off_title),string(R.string.off_text),
                 colors.errorContainer,colors.onErrorContainer,string(R.string.turn_on)) { turnOn(c,nav) }
         }
-        // The switch only means something while Skippy can run; the notice above says how to fix that first.
+        // The switch only means something while Pressto can run; the notice above says how to fix that first.
         if(service) item { MainSwitch(string(R.string.use),c.on()) { c.turn(it) } }
         item { Gestures() }
         item {

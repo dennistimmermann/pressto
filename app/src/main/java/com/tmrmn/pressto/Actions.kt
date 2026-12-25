@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context

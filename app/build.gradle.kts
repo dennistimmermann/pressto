@@ -8,10 +8,10 @@ plugins {
 }
 
 android {
-    namespace = "com.tmrmn.skippy"
+    namespace = "com.tmrmn.pressto"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        applicationId = "com.tmrmn.skippy"
+        applicationId = "com.tmrmn.pressto"
         minSdk = 34
         targetSdk = 36
         // Build number yyMMddHH (UTC) from the build time: always rising, nothing to bump by hand.
@@ -19,7 +19,7 @@ android {
         versionName = "0.1.0"
     }
     buildFeatures { compose = true }
-    // Debug builds install beside a release, with their own settings and name (Skippy Dev).
+    // Debug builds install beside a release, with their own settings and name (Pressto Dev).
     buildTypes.getByName("debug") { applicationIdSuffix = ".debug" }
 }
 

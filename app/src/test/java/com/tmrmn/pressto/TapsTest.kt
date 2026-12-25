@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

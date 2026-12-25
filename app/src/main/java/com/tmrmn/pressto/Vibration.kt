@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.content.Context
 import android.os.VibrationAttributes

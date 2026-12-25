@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.app.ActivityManager
 import android.content.Context
@@ -434,7 +434,7 @@ private fun Adjust(title:String, value:Int, range:IntRange, shown:String, ends:P
     }
 }
 
-// Third-party parts Skippy ships (THIRD_PARTY_NOTICES.md): title, notice, and licence name and text; each opens its notice
+// Third-party parts Pressto ships (THIRD_PARTY_NOTICES.md): title, notice, and licence name and text; each opens its notice
 // with the licence text. Their texts stay English (legal notices), so they are untranslatable resources.
 private val apacheLicence = R.string.apache to R.raw.apache
 private val notices = listOf(

@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.animation.ValueAnimator
 import android.content.Context

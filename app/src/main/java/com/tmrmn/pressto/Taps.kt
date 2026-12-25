@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 // The timing of presses in ms, in one place.
 object Timing {

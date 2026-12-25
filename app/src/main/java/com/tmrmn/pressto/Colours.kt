@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.app.WallpaperManager
 import android.content.Context

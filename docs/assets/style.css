@@ -13,7 +13,7 @@ p { margin: 0; }
 a { color: inherit; }
 a:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .lockup { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; font: 500 24px/1 Gabarito, sans-serif; text-decoration: none; }
-.lockup img { height: 38px; }
+.lockup img { height: 28px; }
 
 /* The start page: a scroller of whole screens over one canvas. */
 .site { position: fixed; inset: 0; overflow: hidden; }
@@ -96,7 +96,7 @@ main.screens::-webkit-scrollbar { display: none; }
 .app { height: 100%; padding: 34px 14px 0; border: 7px solid #08060C; border-radius: 46px; overflow: hidden; background: #EFEDF1; color: #1B1B1F; display: flex; flex-direction: column; gap: 3px; text-align: left; font: 400 12px/1.25 'Google Sans Flex', Roboto, system-ui, sans-serif; }
 .app header { display: flex; align-items: center; gap: 10px; padding: 0 4px 14px; font: 500 32px/1 Gabarito, sans-serif; }
 .app header span { width: 42px; height: 42px; border-radius: 28%; background: var(--base); display: grid; place-items: center; }
-.app header img { height: 30px; }
+.app header img { width: 33px; }
 .app .use { display: flex; align-items: center; justify-content: space-between; padding: 15px 14px; border-radius: 20px; background: #DBE1FF; color: #00174B; font-size: 17px; font-weight: 600; }
 .app h3 { margin: 0; padding: 9px 6px 1px; font-size: 12px; font-weight: 600; color: #4A5C92; }
 .app .row { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 20px; background: #FDFBFF; color: #45464F; }

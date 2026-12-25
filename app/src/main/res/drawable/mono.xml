@@ -1,0 +1,11 @@
+<!-- The mark for themed icons: in one colour the plus needs a gap to the minus behind it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+ <group android:scaleX="0.82" android:scaleY="0.82" android:translateX="13.37" android:translateY="13">
+  <group>
+   <clip-path android:pathData="M0,0H108V108H0ZM12,50a24,24 0,1 0,48 0a24,24 0,1 0,-48 0Z"/>
+   <path android:fillColor="#FFFFFF" android:pathData="M48.77,36.05a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM59.27,32.25a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM69.96,35.46a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM76.62,44.42a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM76.62,55.58a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM69.96,64.54a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM59.27,67.75a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM48.77,63.95a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0Z"/>
+   <path android:strokeColor="#FFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" android:pathData="M57.5,50H70.5"/>
+  </group>
+  <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M14,50a22,22 0,1 0,44 0a22,22 0,1 0,-44 0ZM32.75,40a3.25,3.25 0,0 1,6.5 0V46.75H46a3.25,3.25 0,0 1,0 6.5H39.25V60a3.25,3.25 0,0 1,-6.5 0V53.25H26a3.25,3.25 0,0 1,0,-6.5H32.75Z"/>
+ </group>
+</vector>

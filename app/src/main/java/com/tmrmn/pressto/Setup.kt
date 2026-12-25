@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.content.ComponentName
 import android.content.Context
@@ -6,7 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 
-// What Skippy needs, Accessibility, and what the user agreed to, without any UI.
+// What Pressto needs, Accessibility, and what the user agreed to, without any UI.
 object Setup {
     // Bump when the disclosure text changes materially, so users are asked again (Play wants consent to the current text).
     const val disclosure = 1
@@ -26,14 +26,14 @@ object Setup {
     fun consent(c:Context) = c.local.edit().putInt("consent",disclosure).apply()
 
     // An app can't open its own accessibility-service page (that needs a system permission), so this opens the list
-    // with Skippy's entry highlighted; the extras are Settings' own deep-link arguments and are ignored elsewhere.
+    // with Pressto's entry highlighted; the extras are Settings' own deep-link arguments and are ignored elsewhere.
     fun open(c:Context) = c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
         val key=ComponentName(c,ButtonService::class.java).flattenToString()
         putExtra(":settings:fragment_args_key",key)
         putExtra(":settings:show_fragment_args",Bundle().apply { putString(":settings:fragment_args_key",key) })
     })
 
-    // The setting, not AccessibilityManager's list: that one lacks Skippy until Android reconnects the service after an update.
+    // The setting, not AccessibilityManager's list: that one lacks Pressto until Android reconnects the service after an update.
     // On counts even before consent is recorded (onboarding asks for that).
     fun enabled(c:Context) = Settings.Secure.getString(c.contentResolver,Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
         .split(':').any { ComponentName.unflattenFromString(it)==ComponentName(c,ButtonService::class.java) }

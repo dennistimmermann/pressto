@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.accessibilityservice.AccessibilityService
 import android.animation.ValueAnimator
@@ -22,12 +22,12 @@ import androidx.compose.runtime.setValue
 // The settings, all that Android's backup takes (res/xml/data_extraction_rules.xml); local holds what belongs to this phone.
 val Context.prefs:SharedPreferences get() {
     tick.intValue // so whatever a page reads here, it reads again on a change
-    return getSharedPreferences("skippy",0)
+    return getSharedPreferences("pressto",0)
 }
 val Context.local get() = getSharedPreferences("local",0)
 fun Context.on() = prefs.getBoolean("on",true)
 
-// Apps in which Skippy leaves the buttons alone: by default cameras and clocks, where they are the shutter or snooze an alarm.
+// Apps in which Pressto leaves the buttons alone: by default cameras and clocks, where they are the shutter or snooze an alarm.
 fun Context.offApps():Set<String> = prefs.getStringSet("offApps",null)
     ?: listOf(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA,AlarmClock.ACTION_SHOW_ALARMS)
         .flatMap { packageManager.queryIntentActivities(Intent(it),0) }.map { it.activityInfo.packageName }.toSet()
@@ -45,7 +45,7 @@ var staged=false
 // Set while onboarding's last page is open: it gets every press of a volume button, and nothing else happens.
 var trying:(()->Unit)?=null
 
-// Gets the volume buttons before Android does. A button it takes never reaches Android or an app: Skippy sets the volume itself
+// Gets the volume buttons before Android does. A button it takes never reaches Android or an app: Pressto sets the volume itself
 // once Taps knows that it was nothing that runs an action.
 class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreferenceChangeListener {
     companion object {
@@ -58,7 +58,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val media by lazy { Media(this) { note.show(it) } }
     private lateinit var torch:Torch
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
-    // The buttons whose press Skippy took, so it takes their release too, whatever changed in between.
+    // The buttons whose press Pressto took, so it takes their release too, whatever changed in between.
     private val taken=mutableSetOf<Int>()
     private var app:String?=null
     private var off=emptySet<String>()

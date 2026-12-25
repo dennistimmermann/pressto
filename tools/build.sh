@@ -11,5 +11,5 @@ scp -q ~/.android/debug.keystore compute:.android/debug.keystore
 rsync -a --delete --exclude .git --exclude build --exclude .gradle --exclude .claude --exclude dist "$root/" "compute:$dir/"
 ssh compute "cd ~/$dir && echo sdk.dir=\$HOME/android-sdk > local.properties && ./gradlew -q --console=plain testDebugUnitTest assembleDebug"
 mkdir -p "$root/dist"
-scp -q "compute:$dir/app/build/outputs/apk/debug/app-debug.apk" "$root/dist/skippy-debug.apk"
+scp -q "compute:$dir/app/build/outputs/apk/debug/app-debug.apk" "$root/dist/pressto-debug.apk"
 ls -l "$root/dist"

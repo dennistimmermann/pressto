@@ -1,5 +1,5 @@
 <resources>
-<style name="Skippy" parent="android:Theme.DeviceDefault.DayNight">
+<style name="Pressto" parent="android:Theme.DeviceDefault.DayNight">
  <item name="android:windowActionBar">false</item>
  <item name="android:windowNoTitle">true</item>
 </style>

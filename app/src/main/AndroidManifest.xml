@@ -12,7 +12,7 @@
   <intent><action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH"/></intent>
   <intent><action android:name="android.media.browse.MediaBrowserService"/></intent>
  </queries>
- <application android:dataExtractionRules="@xml/data_extraction_rules" android:label="@string/app_name" android:icon="@drawable/icon" android:theme="@style/Skippy">
+ <application android:dataExtractionRules="@xml/data_extraction_rules" android:label="@string/app_name" android:icon="@drawable/icon" android:theme="@style/Pressto">
   <activity android:name=".Main" android:exported="true" android:windowSoftInputMode="adjustResize">
    <intent-filter>
     <action android:name="android.intent.action.MAIN"/>
@@ -27,12 +27,12 @@
    <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
    <meta-data android:name="android.service.notification.disabled_filter_types" android:value="conversations|alerting|ongoing|silent"/>
   </service>
-  <!-- Exported without a permission because all it can do is switch Skippy on or off (Automation.kt). -->
+  <!-- Exported without a permission because all it can do is switch Pressto on or off (Automation.kt). -->
   <receiver android:name=".Automation" android:exported="true">
    <intent-filter>
-    <action android:name="com.tmrmn.skippy.action.ON"/>
-    <action android:name="com.tmrmn.skippy.action.OFF"/>
-    <action android:name="com.tmrmn.skippy.action.TOGGLE"/>
+    <action android:name="com.tmrmn.pressto.action.ON"/>
+    <action android:name="com.tmrmn.pressto.action.OFF"/>
+    <action android:name="com.tmrmn.pressto.action.TOGGLE"/>
    </intent-filter>
   </receiver>
  </application>

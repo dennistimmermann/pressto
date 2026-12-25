@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.animateFloatAsState
@@ -112,7 +112,7 @@ fun Press(button:Button?, modifier:Modifier=Modifier, taps:Int=2) {
         val y = if(pressed==Button.Up) 103f else 141f
         rings.forEach { p -> drawCircle(colors.primary,6+26*p,Offset(207f,y),.7f*(1-p),Stroke(2.5f)) }
 
-        // The skip symbol, a double chevron as in the logo, growing in.
+        // The skip symbol, a double chevron, growing in.
         if(symbol>0f) scale(.7f+.3f*symbol,Offset(150f,170f)) {
             drawCircle(colors.primary,26f,Offset(150f,170f),symbol)
             for(x in listOf(144f,156f)) drawPath(Path().apply { moveTo(x-5,160f); lineTo(x+5,170f); lineTo(x-5,180f) },colors.onPrimary,symbol,

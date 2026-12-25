@@ -1,9 +1,9 @@
 #!/bin/bash
-# Presses the volume buttons on a phone or emulator (adb serial as the argument) with Skippy off and on and prints what the media
+# Presses the volume buttons on a phone or emulator (adb serial as the argument) with Pressto off and on and prints what the media
 # volume did, in about 100 s: both must match, and a double tap leaves it alone. Needs a debug build with consent given. Puts the
 # accessibility services back at the end, but not the volume.
-# Keep media playing on it: in silence the first presses only open Android's volume panel, with and without Skippy. Each line waits
-# for the end of Skippy's longest pause after a volume change.
+# Keep media playing on it: in silence the first presses only open Android's volume panel, with and without Pressto. Each line waits
+# for the end of Pressto's longest pause after a volume change.
 cd "$(dirname "$0")"
 serial=$1
 phone() { adb -s "$serial" "$@"; }
@@ -17,7 +17,7 @@ try() {
 }
 before=$(phone shell settings get secure enabled_accessibility_services) || exit 1
 trap 'services "$before"' EXIT
-service=com.tmrmn.skippy.debug/com.tmrmn.skippy.ButtonService
+service=com.tmrmn.pressto.debug/com.tmrmn.pressto.ButtonService
 for on in null $service; do
     services $on; sleep 1
     echo "== service: $on"

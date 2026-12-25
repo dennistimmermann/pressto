@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.content.SharedPreferences
 import android.os.Bundle
@@ -37,8 +37,8 @@ class Main:ComponentActivity() {
         val onboarded = Setup.onboarded(this)
         if(onboarded) Setup.finish(this)
         val start = if(!onboarded) listOf(Page.Welcome) else listOfNotNull(Page.Settings,Page.Agree.takeIf { Setup.consentOnly(this) })
-        // An update with a new disclosure starts over, so reopening Skippy from Recents asks for consent too.
-        setContent { SkippyTheme { key(Setup.disclosure) { App(start) } } }
+        // An update with a new disclosure starts over, so reopening Pressto from Recents asks for consent too.
+        setContent { PresstoTheme { key(Setup.disclosure) { App(start) } } }
     }
 
     override fun onDestroy() {

@@ -1,8 +1,8 @@
-<!-- Skippy's mark on the 108 grid of an adaptive icon: a double chevron pointing right, the first hatched, the second solid. -->
+<!-- Pressto's mark on the 108 grid of an adaptive icon: a plus with a dotted minus behind it. docs/assets/mark.svg is the same drawing. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
- <group>
-  <clip-path android:pathData="M30,32L44,32L58,54L44,76L30,76L44,54Z"/>
-  <path android:strokeColor="#C6F432" android:strokeWidth="1.6" android:pathData="M0.29,78L28.00,30M4.44,78L32.16,30M8.60,78L36.31,30M12.76,78L40.47,30M16.91,78L44.63,30M21.07,78L48.78,30M25.23,78L52.94,30M29.39,78L57.10,30M33.54,78L61.26,30M37.70,78L65.41,30M41.86,78L69.57,30M46.01,78L73.73,30M50.17,78L77.88,30M54.33,78L82.04,30M58.48,78L86.20,30"/>
+ <group android:scaleX="0.82" android:scaleY="0.82" android:translateX="13.37" android:translateY="13">
+  <path android:fillColor="#FFFFFF" android:pathData="M48.77,36.05a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM59.27,32.25a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM69.96,35.46a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM76.62,44.42a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM76.62,55.58a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM69.96,64.54a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM59.27,67.75a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0ZM48.77,63.95a4.24,4.24 0,1 1,8.48 0a4.24,4.24 0,1 1,-8.48 0Z"/>
+  <path android:strokeColor="#FFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" android:pathData="M57.5,50H70.5"/>
+  <path android:fillColor="#FFCB47" android:fillType="evenOdd" android:pathData="M14,50a22,22 0,1 0,44 0a22,22 0,1 0,-44 0ZM32.75,40a3.25,3.25 0,0 1,6.5 0V46.75H46a3.25,3.25 0,0 1,0 6.5H39.25V60a3.25,3.25 0,0 1,-6.5 0V53.25H26a3.25,3.25 0,0 1,0,-6.5H32.75Z"/>
  </group>
- <path android:fillColor="#C6F432" android:pathData="M50,32L64,32L78,54L64,76L50,76L64,54Z"/>
 </vector>

@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.content.Context
 import android.content.res.Configuration
@@ -92,7 +92,7 @@ fun onOff(on:Boolean) = string(if(on) R.string.on else R.string.off)
 fun string(id:Int, vararg args:Any) = stringResource(id,stringResource(R.string.app_name),*args)
 
 @Composable
-fun SkippyTheme(content:@Composable ()->Unit) {
+fun PresstoTheme(content:@Composable ()->Unit) {
     val c = LocalContext.current
     MaterialExpressiveTheme(
         colorScheme = if(isSystemInDarkTheme()) dynamicDarkColorScheme(c) else dynamicLightColorScheme(c),
@@ -293,7 +293,7 @@ private val unbounded = FontFamily(Font(R.font.unbounded,FontWeight.Bold,variati
 fun Lockup(logo:Dp, size:TextUnit, modifier:Modifier=Modifier) {
     val name = stringResource(R.string.app_name)
     Row(modifier.clearAndSetSemantics { contentDescription=name },Arrangement.spacedBy(logo*0.29f),Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.mark),null,Modifier.size(logo).background(Color.Black,CircleShape))
+        Image(painterResource(R.drawable.mark),null,Modifier.size(logo).background(Color(0xFF17121F),CircleShape))
         Text(name,fontFamily=unbounded,fontSize=size,lineHeight=size,letterSpacing=(-0.5).sp)
     }
 }

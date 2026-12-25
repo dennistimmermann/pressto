@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
  <!-- %1$s in any text is the name; only "explain", which Android shows without arguments, spells it out. -->
- <string name="app_name" translatable="false">Skippy</string>
+ <string name="app_name" translatable="false">Pressto</string>
  <string name="apache" translatable="false">Apache License 2.0</string>
  <string name="ofl" translatable="false">SIL Open Font License 1.1</string>
  <string name="notice_symbols" translatable="false">Material Symbols</string>
@@ -168,5 +168,5 @@
   <item quantity="one">%d app</item>
   <item quantity="other">%d apps</item>
  </plurals>
- <string name="explain">Skippy uses Android’s accessibility service, the only way an app can notice taps and long presses on the volume buttons. It gets the buttons before Android does, runs the action you picked for a double tap, triple tap or long press, shows its name at the edge of the screen and passes everything else on. It also sees which app is in front, so it can stay out of the way in apps you pick. It can’t see what apps show, and ignores every key but the volume buttons.</string>
+ <string name="explain">Pressto uses Android’s accessibility service, the only way an app can notice taps and long presses on the volume buttons. It gets the buttons before Android does, runs the action you picked for a double tap, triple tap or long press, shows its name at the edge of the screen and passes everything else on. It also sees which app is in front, so it can stay out of the way in apps you pick. It can’t see what apps show, and ignores every key but the volume buttons.</string>
 </resources>

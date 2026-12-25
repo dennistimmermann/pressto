@@ -1,4 +1,4 @@
-package com.tmrmn.skippy
+package com.tmrmn.pressto
 
 import android.app.NotificationManager
 import android.content.ComponentName
@@ -31,7 +31,7 @@ fun Context.access() = getSystemService(NotificationManager::class.java).isNotif
 fun Context.openAccess() = startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
     .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,listener.flattenToString()))
 
-// Side Note shows the song after a media action, once Skippy has access.
+// Side Note shows the song after a media action, once Pressto has access.
 fun Context.song() = prefs.getBoolean("song",true) && access()
 
 // The app a media action starts when nothing plays, or null; one no longer installed counts as none.
@@ -87,7 +87,7 @@ class Media(private val c:Context, private val note:(Line)->Unit) {
         if(a==Action.PreviousTrack && before!=null) handler.postDelayed({ current()?.line()?.let { if(it.text==before) note(it) } },restart)
     }
 
-    // Android lets a closed app start playing only while an app that may do so itself, as Skippy's service, is connected to it.
+    // Android lets a closed app start playing only while an app that may do so itself, as Pressto's service, is connected to it.
     private fun start(app:String) {
         val target=c.receiver(app) ?: return
         fun play() = edges.forEach { c.sendBroadcast(Intent(button).setComponent(target).putExtra(Intent.EXTRA_KEY_EVENT,KeyEvent(it,KeyEvent.KEYCODE_MEDIA_PLAY)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)) }
