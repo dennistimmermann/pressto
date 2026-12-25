@@ -21,6 +21,20 @@ android {
     buildFeatures { compose = true }
     // Debug builds install beside a release, with their own settings and name (Pressto Dev).
     buildTypes.getByName("debug") { applicationIdSuffix = ".debug" }
+    buildTypes.getByName("release") {
+        isMinifyEnabled = true
+        isShrinkResources = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        // The key comes from GitHub's secrets (.github/workflows/build.yml); without it release builds stay unsigned.
+        System.getenv("KEYSTORE")?.let { path ->
+            signingConfig = signingConfigs.create("upload") {
+                storeFile = file(path)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = storePassword
+            }
+        }
+    }
 }
 
 dependencies {

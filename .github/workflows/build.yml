@@ -1,0 +1,58 @@
+name: Build
+
+# Every push is tested and built. A tag like v0.1.0, the same version as versionName in app/build.gradle.kts, also makes a
+# GitHub release with the signed APK and the text of RELEASE_NOTES.md.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['docs/**', 'sand/**', '*.md']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: ./gradlew --console=plain testDebugUnitTest assembleDebug
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag is the app's version
+        run: grep -qF "versionName = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          export KEYSTORE="$RUNNER_TEMP/upload.jks"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          ./gradlew --console=plain assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk "pressto-${GITHUB_REF_NAME#v}.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs pressto-*.apk
+
+      # Can run again: a release that exists gets the new file and text.
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Pressto ${GITHUB_REF_NAME#v}"
+          gh release upload "$GITHUB_REF_NAME" pressto-*.apk --clobber
+          gh release edit "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md --draft=false
