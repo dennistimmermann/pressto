@@ -135,7 +135,7 @@ class Planets extends Site {
       if (still || here < 0.02) return 0;
       if (s !== 1) return here * pulses.reduce((v, b) => Math.max(v, pulse((Math.hypot(x - b.x, y - b.y) - b.r) / R, b.q)), 0);
       const d = bar(x, y);
-      return here * Math.max(pulse(d, beat - HOLD), this.load * Math.exp(-((d / (0.1 + 0.6 * this.load)) ** 2)));
+      return here * Math.max(pulse(d, beat - HOLD), this.glow * Math.exp(-((d / (0.1 + 0.6 * this.glow)) ** 2)));
     };
     const paint = (x, y, v, size) => {
       const [a, b, q] = busy ? this.nudge(x, y, t, 11) : [0, 0, 0],
@@ -282,10 +282,10 @@ class Planets extends Site {
       }
     }
     if (s === 1 && here > 0.02) {
-      const small = 1 - this.load * 0.1,
+      const small = 1 - this.load * 0.16,
         z = wide * small * here,
         cut = wide / rad + len * (1 - small) * 0.25;
-      solid(hi, this.load, () => {
+      solid(hi, this.glow, () => {
         g.lineCap = 'round';
         g.lineWidth = z * 2;
         g.arc(cx, cy, rad, a0 + dir * cut, a0 + dir * (len - cut), dir < 0);

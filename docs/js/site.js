@@ -44,6 +44,7 @@ class Site {
   taps = [];
   n = 0;
   load = 0;
+  glow = 0;
   prev = 0;
   open = false;
   song = 0;
@@ -165,7 +166,8 @@ class Site {
 
   // The picture plays its gesture in rounds, from beat on; done counts them, -1 before the first.
   restart(at) { this.beat = at; this.done = Math.min(this.done, 0); }
-  // Where in its round screen s is. Sets ages, the seconds since each tap, and load, how far a long press has charged.
+  // Where in its round screen s is. Sets ages, the seconds since each tap, load, how far a long press is pressed in, and glow, how
+  // brightly it glows: both build up slowly, then it snaps back while the glow fades.
   round(s, t) {
     if (s !== this.page) {
       this.page = s;
@@ -179,8 +181,9 @@ class Site {
 
     const beat = Math.max(0, t - this.beat) % ROUND, own = t - this.taps.at(-1) < 2.4;
     this.ages = [0, 1, 2].map((i) => own ? t - (this.taps[i] ?? Infinity) : beat - i * GAP);
-    const goal = this.holding ? Math.min(1, beat / HELD) : beat < HOLD ? beat / HOLD : Math.exp((HOLD - beat) * 6);
-    this.load = still ? 0 : this.load + (goal - this.load) * .4;
+    const goal = this.holding ? Math.min(1, beat / HELD) : beat < HOLD ? beat / HOLD : 0;
+    this.load = still ? 0 : Math.max(goal, this.load * .5);
+    this.glow = still ? 0 : Math.max(goal, this.glow * .85);
     return beat;
   }
 
