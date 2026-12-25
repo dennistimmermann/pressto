@@ -9,12 +9,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import java.util.Random
 import kotlin.math.PI
@@ -119,16 +116,15 @@ suspend fun frames(ms:Long, frame:(Float)->Unit) {
 // A duration Android's animator scale stretches back to ms; only while animations are on (the scale isn't 0).
 fun unscaled(ms:Long) = (ms/ValueAnimator.getDurationScale()).toLong()
 
-// Kinn's streamers, the same ones every time: how far each flies from its end of Side Note (x along the edge, y away from it),
-// its spin in degrees, its size in dp and its colour.
-private class Streamer(val first:Boolean, val x:Float, val y:Float, val spin:Float, val w:Float, val h:Float, val colour:Color)
-val palette = listOf(0xFFF5532E,0xFF415F91,0xFFE8B400,0xFF8E4A63,0xFFFFFFFF).map { Color(it) }
-private val streamers = Random(7).let { r -> List(40) { i ->
+// The logo's dots as confetti, the same ones every time: how far each flies from its end of Side Note (x along the edge, y away
+// from it), its size in dp and its colour.
+private class Speck(val first:Boolean, val x:Float, val y:Float, val size:Float, val colour:Color)
+private val specks = Random(7).let { r -> List(48) { i ->
     fun f(a:Float, b:Float) = a+(b-a)*r.nextFloat()
-    Streamer(i%2==0,f(30f,200f),f(120f,320f),f(180f,900f),f(6f,9f),f(12f,18f),palette[i%palette.size])
+    Speck(i%2==0,f(30f,200f),f(120f,320f),f(6f,16f),listOf(gold,plum,Color(0xFF9C86C9),Color.White)[i/2%4])
 } }
 
-// Over every page, so it flies on as Settings follows: rounded streamers shoot out of Side Note's two ends, apart and into the
+// Over every page, so it flies on as Settings follows: dots shoot out of Side Note's two ends, apart and into the
 // screen, then drift down and fade.
 @Composable
 fun Confetti() {
@@ -140,18 +136,15 @@ fun Confetti() {
     Canvas(Modifier.fillMaxSize()) {
         val rise = min(ms/Arrival.burst,1f).let { 1-(1-it)*(1-it)*(1-it) }
         val fall = ((ms-Arrival.burst)/(Arrival.confetti-Arrival.burst)).coerceIn(0f,1f)
-        for(s in streamers) {
+        for(s in specks) {
             val out = s.x*(.8f*rise+.2f*fall)
-            val wobble = 10*sin(fall*12+s.spin)*fall
+            val wobble = 10*sin(fall*12+s.x)*fall
             // Along the edge and away from it, then turned to the edge; the drop is always down the screen.
             val a = (if(s.first) from-out.dp.toPx() else to+out.dp.toPx())+wobble.dp.toPx()
             val d = s.y.dp.toPx()*rise
             val (x,y) = when(edge) { 0 -> size.width-d to a; 1 -> a to d; 2 -> d to a; else -> a to size.height-d }
             val middle = Offset(x,y+160.dp.toPx()*fall*fall)
-            val shape = Size(s.w.dp.toPx(),s.h.dp.toPx())
-            rotate(s.spin*ms/Arrival.confetti,middle) {
-                drawRoundRect(s.colour,middle-Offset(shape.width/2,shape.height/2),shape,CornerRadius(shape.width/2),alpha=1-fall*fall*fall)
-            }
+            drawCircle(s.colour,s.size.dp.toPx()/2,middle,1-fall*fall*fall)
         }
     }
 }

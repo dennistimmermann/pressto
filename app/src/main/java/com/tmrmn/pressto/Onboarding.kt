@@ -2,10 +2,13 @@
 
 package com.tmrmn.pressto
 
+import android.animation.ValueAnimator
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -16,24 +19,26 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.createBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.max
 
 // Onboarding, shown as Page.Welcome until it was finished once: Welcome, the Accessibility step, then Ready, or Missing without
 // Accessibility. Re-read on every tick, so the step shows as done when the user comes back from Android's settings.
@@ -115,31 +120,80 @@ private fun Ready() {
         Text(string(listOf(R.string.press,R.string.press_again,R.string.press_done)[presses]),Modifier.padding(horizontal=4.dp).semantics { liveRegion=LiveRegionMode.Polite },
             color=MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.headlineSmall)
     }) {
-        Shapes(presses,Modifier.weight(1f))
+        Dots(presses,Modifier.weight(1f))
     }
 }
 
-// A slowly turning shape for each of the two presses, in the confetti's colours: its number, then a tick as the press fills it.
-// As large as the room left allows.
+// A field of dots showing how many presses are left, then a tick, while gold fills it from the middle: half of it with each press.
 @Composable
-private fun Shapes(presses:Int, modifier:Modifier) = BoxWithConstraints(modifier.fillMaxWidth().clearAndSetSemantics {},Alignment.Center) {
-    val size = min(260.dp,min(maxWidth/1.55f,maxHeight/1.9f))
-    val angle by rememberInfiniteTransition().animateFloat(0f,360f,infiniteRepeatable(tween(24_000,easing=LinearEasing)))
-    val ground = MaterialTheme.colorScheme.surfaceContainer
-    val dark = isSystemInDarkTheme()
+private fun Dots(presses:Int, modifier:Modifier) = BoxWithConstraints(modifier.fillMaxWidth().clearAndSetSemantics {},Alignment.Center) {
+    val colors = MaterialTheme.colorScheme
+    val dots = remember { dots() }
+    var from by remember { mutableIntStateOf(presses) }
+    var to by remember { mutableIntStateOf(presses) }
+    var ms by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(presses) {
+        if(from==presses) return@LaunchedEffect
 
-    Box(Modifier.size(size*1.55f,size*1.9f)) {
-        listOf(MaterialShapes.Cookie12Sided to Alignment.TopStart,MaterialShapes.Cookie6Sided to Alignment.BottomEnd).forEachIndexed { i,(polygon,corner) ->
-            val shape = polygon.toShape()
-            val colour = palette[i]
-            val full by animateFloatAsState(if(i<presses) 1f else 0f,spring(Spring.DampingRatioMediumBouncy,Spring.StiffnessMediumLow))
-            Box(Modifier.size(size).align(corner),Alignment.Center) {
-                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ=angle }.background(lerp(ground,colour,.3f),shape))
-                Text("${i+1}",color=if(dark) lerp(colour,Color.White,.5f) else colour,fontSize=with(LocalDensity.current) { (size*.4f).toSp() },fontFamily=FontFamily.Default,fontWeight=FontWeight.ExtraBold)
-                Box(Modifier.fillMaxSize().graphicsLayer { scaleX=full; scaleY=full; rotationZ=angle }.background(colour,shape))
-                Icon(painterResource(R.drawable.ic_check),null,Modifier.size(size*.45f).graphicsLayer { scaleX=full; scaleY=full },Color.White)
+        ms=0f
+        to=presses
+        try { if(ValueAnimator.areAnimatorsEnabled()) frames(FILL) { ms=it } } finally { from=presses }
+    }
+
+    Canvas(Modifier.size(min(320.dp,min(maxWidth,maxHeight)))) {
+        val cell = size.width/(2*FIELD+1)
+        for(dot in dots) {
+            fun lit(state:Int) = dot.far<FIELD*state/2f+state
+            fun radius(state:Int) = max(if(lit(state)) .31f else .14f,if(dot.cover[state]>.12f) .14f+.36f*dot.cover[state] else 0f)
+            fun colour(state:Int) = when {
+                dot.cover[state]>.3f -> if(lit(state)) plum else colors.onSurface
+                lit(state) -> gold
+                else -> colors.outlineVariant
             }
+            // Springs a little past its new size, the outer dots later.
+            val t = ((ms-30*dot.far)/420).coerceAtLeast(0f)
+            val moved = if(from==to) 1f else 1-exp(-6*t)*cos(7*t)
+            drawCircle(lerp(colour(from),colour(to),moved.coerceIn(0f,1f)),cell*(radius(from)+(radius(to)-radius(from))*moved).coerceAtLeast(0f),
+                center+Offset(dot.x*cell,dot.y*cell))
         }
+    }
+}
+
+private const val FIELD = 11    // the field's radius, in dots
+private const val FILL = 1000L  // until the last dot has settled, ms
+
+// Where a dot sits from the middle, in dots, and how much of the 2, the 1 and the tick covers it, 0 to 1.
+private class Dot(val x:Int, val y:Int, val cover:List<Float>) { val far = hypot(x.toFloat(),y.toFloat()) }
+
+private fun dots():List<Dot> {
+    val cell = 8
+    val side = (2*FIELD+1)*cell
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface=Typeface.create(Typeface.DEFAULT,800,false)
+        textSize=16.8f*cell
+        strokeCap=Paint.Cap.ROUND
+        strokeJoin=Paint.Join.ROUND
+    }
+    val signs = listOf("2","1",null).map { digit ->
+        val bitmap = createBitmap(side,side)
+        val canvas = android.graphics.Canvas(bitmap).apply { translate(side/2f,side/2f) }
+        if(digit!=null) {
+            val box = Rect().also { paint.getTextBounds(digit,0,1,it) }
+            canvas.drawText(digit,-box.exactCenterX(),-box.exactCenterY(),paint)
+        } else {
+            canvas.scale(cell.toFloat(),cell.toFloat())
+            paint.style=Paint.Style.STROKE
+            paint.strokeWidth=2.3f
+            canvas.drawPath(android.graphics.Path().apply { moveTo(-5f,.4f); lineTo(-1.6f,3.8f); lineTo(5.1f,-3.7f) },paint)
+        }
+        bitmap
+    }
+
+    return (-FIELD..FIELD).flatMap { y -> (-FIELD..FIELD).map { x -> x to y } }.filter { (x,y) -> hypot(x.toFloat(),y.toFloat())<FIELD+.3f }.map { (x,y) ->
+        Dot(x,y,signs.map { sign ->
+            val pixels = IntArray(cell*cell).also { sign.getPixels(it,0,cell,(x+FIELD)*cell,(y+FIELD)*cell,cell,cell) }
+            pixels.sumOf { it ushr 24 }/(255f*pixels.size)
+        })
     }
 }
 

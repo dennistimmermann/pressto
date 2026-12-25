@@ -285,6 +285,10 @@ fun Notice(title:String, text:String, container:Color, content:Color, action:Str
         }
     }
 
+// The logo's colours, whatever the theme.
+val plum = Color(0xFF17121F)
+val gold = Color(0xFFFFCB47)
+
 // The wordmark's face (W3): Unbounded, a variable font, at Bold.
 private val unbounded = FontFamily(Font(R.font.unbounded,FontWeight.Bold,variationSettings=FontVariation.Settings(FontVariation.weight(700))))
 
@@ -293,7 +297,7 @@ private val unbounded = FontFamily(Font(R.font.unbounded,FontWeight.Bold,variati
 fun Lockup(logo:Dp, size:TextUnit, modifier:Modifier=Modifier) {
     val name = stringResource(R.string.app_name)
     Row(modifier.clearAndSetSemantics { contentDescription=name },Arrangement.spacedBy(logo*0.29f),Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.mark),null,Modifier.size(logo).background(Color(0xFF17121F),CircleShape))
+        Image(painterResource(R.drawable.mark),null,Modifier.size(logo).background(plum,CircleShape))
         Text(name,fontFamily=unbounded,fontSize=size,lineHeight=size,letterSpacing=(-0.5).sp)
     }
 }
