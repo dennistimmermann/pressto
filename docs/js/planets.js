@@ -27,13 +27,20 @@ class Planets extends Site {
       this.pts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
     }
     this.narrow = this.sky.map((row, i) => this.low[i] || row);
-    this.push = this.spread = this.flood = 0;
+    // Each star: where on the screen, size, light.
+    this.stars = Array.from({ length: Math.max(500, (this.el.clientWidth * this.el.clientHeight) / 1700) }, () => [
+      Math.random(),
+      Math.random(),
+      0.7 + Math.random() ** 3 * 1.9,
+      0.35 + Math.random() * 0.6,
+    ]);
+    this.push = this.spread = this.flood = this.touch = 0;
     setInterval(() => {
       const p = this.goal();
       if (!this.mq.matches && p > 0.5 && p < 3.5 && this.now() - this.since > 3.4) this.swap(this.k + 1);
     }, 400);
   }
-  // The headline's ping clears the grid and reveals the planet behind its wave.
+  // Behind the wave of the headline's ping the planet fades in and the stars go out.
   pinged() {
     this.push = 0.8;
     this.front ??= this.rip[this.rip.length - 1];
@@ -140,24 +147,36 @@ class Planets extends Site {
       this.dot(this.colour(Math.min(1, v), clamp(k * 1.2)), x + a, y + b, size * (1 + k * 0.7));
     };
     // Skipped ahead: no need for the wave any more.
-    if (still || p > 0.5) this.front ??= { x: 0, y: 0, t: -9 };
-    // How far the ping's wave has passed a point, from 0 to 1.
-    const passed = (x, y) => (this.front ? clamp(((t - this.front.t) * 620 - Math.hypot(x - this.front.x, y - this.front.y)) / 160) : 0),
+    if (still || p > 0.5) this.front ??= { x: 0, y: 0, t: -99 };
+    // From 0 to 1 once the ping's wave has passed a point.
+    const passed = (x, y) => {
+        const v = this.front ? clamp((t - this.front.t - Math.hypot(x - this.front.x, y - this.front.y) / 620) / 1.5) : 0;
+        return v * v * (3 - 2 * v);
+      },
       shown = (x, y) => Math.max(passed(x, y), clamp(p * 2)),
       reach = Math.min(w, h) * 0.4;
-    // Torch: the start page opens on a still grid, dimmer behind the words, until the wave has passed.
-    if (p < 0.5 && (!this.front || t - this.front.t < 5)) {
-      const gap = Math.max(17, w / 78),
-        a = $('.claim').getBoundingClientRect(),
-        b = $('.name').getBoundingClientRect();
-      for (let y = gap / 2; y < h; y += gap)
-        for (let x = gap / 2; x < w; x += gap) {
-          const l = Math.max(0, 1 - Math.hypot(x - LX, y - LY) / reach),
-            off = Math.hypot(Math.max(0, Math.abs(x - w / 2) - Math.max(a.width, b.width) / 2), Math.max(0, a.top - y, y - b.bottom)),
-            v = 0.46 + l * l * 0.45;
-          paint(x, y, v, (0.9 + v * 2) * (1 - passed(x, y)) * (1 - p * 2) * (0.35 + 0.65 * clamp(off / 60)));
-        }
-    }
+    // Stars: all over at first, dimmer behind the words. Later only the mouse brings them out, and they make way for it.
+    this.touch += ((still || free ? 0 : 1) - this.touch) * 0.08;
+    const words = p < 0.5 ? [$('.claim'), $('.name')].map((e) => e.getBoundingClientRect()) : [],
+      glow = Math.min(330, Math.max(w, h) * 0.24);
+    this.stars.forEach(([sx, sy, size, light], i) => {
+      const x = sx * w + Math.sin(t * 0.5 + i) * 5,
+        y = sy * h + Math.cos(t * 0.4 + i * 1.7) * 5,
+        dx = x - LX,
+        dy = y - LY,
+        far = Math.hypot(dx, dy) + 1,
+        gone = shown(x, y),
+        near = this.touch * Math.max(0, 1 - far / glow),
+        see = Math.max(1 - gone, Math.min(1, near * 1.8));
+      if (see < 0.02) return;
+      const away = (this.touch * Math.exp(-far / 70) * 55) / far,
+        X = x + dx * away,
+        Y = y + dy * away;
+      // None in front of the planet.
+      if (gone > 0.3 && Math.hypot(X - cx, Y - cy) < R + 8) return;
+      const clear = words.reduce((v, b) => Math.min(v, Math.hypot(Math.max(0, b.left - X, X - b.right), Math.max(0, b.top - Y, Y - b.bottom)) / 50), 1);
+      paint(X, Y, Math.min(0.99, light + near * 0.4), size * see * (1 + near * 0.6) * (0.35 + 0.65 * clear));
+    });
     // Eclipse: the light falls on the planet from wherever it is. The middle stays dark for the words.
     const dx = LX - cx,
       dy = LY - cy,
