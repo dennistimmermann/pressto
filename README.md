@@ -11,11 +11,12 @@
 
 <p align="center">
   <a href="https://dennistimmermann.github.io/pressto/">Website</a> ·
+  <a href="https://github.com/dennistimmermann/pressto/releases/latest">Download</a> ·
   <a href="https://github.com/dennistimmermann/pressto/issues">Issues</a>
 </p>
 
 Pressto runs an action on a long press, double tap or triple tap of volume up or volume down. Single presses still
-change the volume. It isn't released yet: it is coming to Google Play, and until then you can build it yourself.
+change the volume. It is coming to Google Play; until then, install it from here.
 
 ## Features
 
@@ -28,9 +29,14 @@ change the volume. It isn't released yet: it is coming to Google Play, and until
 - **Off in selected apps**: cameras and clocks by default, where the buttons are the shutter or snooze an alarm
 - **No internet permission**: Pressto can't send anything anywhere
 
+## Install
+
+Download the APK from the [latest release](https://github.com/dennistimmermann/pressto/releases/latest) and open it on a phone with Android 14 or later. Android asks you to allow
+installs from your browser or Files app first.
+
 ## Permissions
 
-Pressto needs Android 14 or later and its **accessibility service**, the only way an app can notice taps and long presses
+Pressto needs its **accessibility service**, the only way an app can notice taps and long presses
 on the volume buttons. Android hands it the keys of connected keyboards too; Pressto ignores them. It also sees which app is
 in front, so it can stay off in the apps you pick. It can't read what apps show.
 

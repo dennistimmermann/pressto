@@ -38,7 +38,7 @@ async function start(file, size, options = {}) {
   const clear = async (what) => {
     const covered = await page.evaluate(() => {
       const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, s = document.querySelector('.screens');
-      const words = [...s.children[Math.round(s.scrollTop / s.clientHeight)].querySelectorAll('h1, h2, section > p, .dots span')].flatMap((e) => {
+      const words = [...s.children[Math.round(s.scrollTop / s.clientHeight)].querySelectorAll('h1, h2, section > p, .badge, .dots span')].flatMap((e) => {
         const r = document.createRange(); r.selectNodeContents(e);
         return (e.matches('.badge') ? [e.getBoundingClientRect()] : [...r.getClientRects()]).map((box) => [e.textContent, box]);
       });
