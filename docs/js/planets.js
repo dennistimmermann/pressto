@@ -284,7 +284,7 @@ class Planets extends Site {
     if (s === 1 && here > 0.02) {
       // Once it fires, the bar springs back past its size and wobbles out.
       const q = beat - HOLD,
-        small = 1 - 0.08 * (q > 0 ? Math.exp(-q * 5) * (Math.cos(q * 26) - Math.sin(q * 26)) : this.load),
+        small = 1 - 0.08 * (q > 0 ? 0.5 * Math.exp(-q * 7.1) * (Math.cos(q * 37) - Math.sin(q * 37)) : this.load),
         z = wide * small * here,
         cut = z / rad + (len * (1 - small)) / 2;
       // Glows as in Sand.
