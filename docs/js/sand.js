@@ -258,7 +258,7 @@ class Sand extends Site {
     g.lineJoin = 'round';
     spots.forEach(([x, y], i) => form(() => g.arc(x * R, y * R, R * 0.1 * (1 - sink(i) * 0.16), 0, 6.2832), sink(i)));
     if (s === 1) {
-      const q = R * (1 - this.load * 0.12);
+      const q = R * (1 - this.load * 0.08);
       form(() => g.roundRect(-0.4 * q, -0.1 * q, 0.8 * q, 0.2 * q, 0.1 * q), this.glow);
     }
     if (s === 4) {

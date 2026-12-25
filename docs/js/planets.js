@@ -282,7 +282,7 @@ class Planets extends Site {
       }
     }
     if (s === 1 && here > 0.02) {
-      const small = 1 - this.load * 0.16,
+      const small = 1 - this.load * 0.12,
         z = wide * small * here,
         cut = wide / rad + len * (1 - small) * 0.25;
       solid(hi, this.glow, () => {
