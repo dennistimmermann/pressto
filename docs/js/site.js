@@ -52,7 +52,7 @@ class Site {
   at = .2;
   playing = true;
   said = '';
-  state = { note: 'Try me', on: true, apart: false, dots: 0, k: 0, fade: 1 };
+  state = { note: '', on: false, apart: false, dots: 0, k: 0, fade: 1 };
 
   start() {
     this.init();
@@ -68,11 +68,11 @@ class Site {
       key.addEventListener('click', (e) => { if (e.detail === 0) { this.press(name); this.act(name, 2); } });
     }
     $('.top .lockup').addEventListener('click', (e) => { e.preventDefault(); this.go(0); });
+    $('.more').addEventListener('click', () => this.go(1));
     addEventListener('resize', () => { this.write(); this.kick(); });
     this.write();
     setInterval(() => this.play(), 250);
 
-    setInterval(() => { if (this.goal() > .6 && this.state.on && this.state.note === 'Try me') this.set({ on: false }); }, 400);
     // Pressto, Press to, a ping from the gap, then one dot after another.
     if (this.mq.matches) this.set({ apart: true, dots: 3 });
     else {

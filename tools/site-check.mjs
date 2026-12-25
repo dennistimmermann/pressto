@@ -42,11 +42,18 @@ async function start(file, size, options = {}) {
         const r = document.createRange(); r.selectNodeContents(e);
         return (e.matches('.badge') ? [e.getBoundingClientRect()] : [...r.getClientRects()]).map((box) => [e.textContent, box]);
       });
-      return ['.phone > div', '.note:not(.out)', '.hint:not(.out)', '.key.up', '.key.down', '.law', '.top'].flatMap((q) => [...document.querySelectorAll(q)].flatMap((o) => words.filter(([, box]) => hit(box, o.getBoundingClientRect())).map(([text]) => `${q} on "${text}"`)));
+      return ['.phone > div', '.note:not(.out)', '.hint:not(.out)', '.key.up', '.key.down', '.more', '.law', '.top'].flatMap((q) => [...document.querySelectorAll(q)].flatMap((o) => words.filter(([, box]) => hit(box, o.getBoundingClientRect())).map(([text]) => `${q} on "${text}"`)));
     });
     check(!covered.length, `${name}: nothing covers the words ${what} ${covered}`);
   };
   await clear('at first');
+
+  check(await page.locator('.hint.out').count() === 1, `${name}: no label before a press`);
+  const apart = await page.evaluate(() => { const [a, b] = ['.more', '.law'].map((q) => document.querySelector(q).getBoundingClientRect()); return a.right < b.left || a.bottom < b.top; });
+  check(apart, `${name}: the arrow is clear of the legal links`);
+  await page.click('.more');
+  await page.waitForTimeout(1500);
+  check(Math.abs(await screen() - 1) < .02, `${name}: the arrow opens the next screen`);
 
   const key = page.locator('.up');
   for (const [taps, at] of [[2, 2], [3, 3], [0, 1]]) {
