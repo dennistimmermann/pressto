@@ -49,12 +49,15 @@ class Planets extends Site {
     this.front ??= this.rip[this.rip.length - 1];
   }
   tapped() {
-    this.push = 1;
+    // A long press first draws the rings in.
+    if (this.page !== 1) this.push = 1;
   }
   fire() {}
   draw(g, w, h, t) {
     const still = this.mq.matches,
       dt = Math.min(0.1, Math.max(0, t - this.prev)),
+      page = Math.max(0, Math.min(LAST, Math.round(this.goal()))),
+      beat = this.round(page, t),
       p = Math.max(0, Math.min(LAST, this.prog())),
       n = w < 760,
       c = this.mix(n ? this.narrow : this.sky, p),
@@ -80,8 +83,11 @@ class Planets extends Site {
     this.ly += (gy - this.ly) * e;
     const LX = this.lx,
       LY = this.ly;
+    // A long press draws the rings in as it charges, and they burst open once it fires.
+    if (page === 1 && this.beaten < HOLD && beat >= HOLD && beat < HOLD + 0.3) this.push = 0.9;
+    this.beaten = beat;
     this.push = still ? 0 : this.push * Math.exp(-dt * 2.2);
-    this.spread += (this.push - this.spread) * 0.2;
+    this.spread += (this.push - (page === 1 ? this.load * 0.45 : 0) - this.spread) * 0.3;
     const flat = c[3],
       ct = Math.cos(c[4]),
       st = Math.sin(c[4]),
@@ -97,7 +103,6 @@ class Planets extends Site {
         return v * v * (3 - 2 * v);
       },
       sway = Math.sin(t * 0.25) * 0.07,
-      beat = this.round(Math.max(0, Math.min(LAST, Math.round(this.goal()))), t),
       r0 = R * (n ? 0.15 : 0.16);
     const spot = (a) => at(n ? 1.571 - a : a, ring(4)),
       sink = (q) => (still || q < 0 ? 0 : Math.exp(-q * 5) * Math.min(1, q * 30));
@@ -246,8 +251,8 @@ class Planets extends Site {
       g.globalAlpha = here;
       g.fillStyle = g.strokeStyle = col;
       if (col === hi) {
-        g.shadowColor = hi + Math.round(150 + on * 105).toString(16);
-        g.shadowBlur = R * (0.16 + on * 0.5) * Math.min(2, window.devicePixelRatio || 1);
+        g.shadowColor = hi + Math.round(90 + on * 165).toString(16);
+        g.shadowBlur = R * (0.12 + on * 0.54) * Math.min(2, window.devicePixelRatio || 1);
       }
       for (let i = on > 0.05 ? 2 : 1; i; i--) {
         g.beginPath();
@@ -282,9 +287,9 @@ class Planets extends Site {
       }
     }
     if (s === 1 && here > 0.02) {
-      const small = 1 - this.load * 0.12,
+      const small = 1 - this.load * 0.08,
         z = wide * small * here,
-        cut = wide / rad + len * (1 - small) * 0.25;
+        cut = z / rad + (len * (1 - small)) / 2;
       solid(hi, this.glow, () => {
         g.lineCap = 'round';
         g.lineWidth = z * 2;
