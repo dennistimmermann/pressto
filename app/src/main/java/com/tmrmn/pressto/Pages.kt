@@ -135,7 +135,7 @@ fun TriggerPage(t:Trigger) {
         else -> R.string.use_long to R.string.long_note
     }
 
-    Screen(stringResource(R.string.pair,string(t.title),string(t.button.title))) {
+    Screen(stringResource(R.string.pair,string(t.button.title),string(t.title))) {
         item { Press(t.button,centred,t.taps) }
         item { MainSwitch(string(use),on) { c.prefs.edit().putBoolean(t.on,it).apply() } }
         item {

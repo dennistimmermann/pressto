@@ -69,23 +69,23 @@ fun Settings() {
 val Trigger.title get() = when(taps) { 2 -> R.string.double_tap; 3 -> R.string.triple_tap; else -> R.string.long_press }
 private val Trigger.icon get() = when(taps) { 2 -> R.drawable.ic_double; 3 -> R.drawable.ic_triple; else -> R.drawable.ic_long }
 
-// "Gestures": a card per gesture that unfolds, each on its own, to the two buttons. A button opens its page, its switch turns
-// it on or off; the gesture lists those that are on. The cards sit closer than sections do, as a group.
+// "Gestures": a card per button that unfolds, each on its own, to its three gestures. A gesture opens its page, its switch turns
+// it on or off; the button lists those that are on. The cards sit closer than sections do, as a pair.
 @Composable
 private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
     val c = context()
     Heading(string(R.string.gestures))
-    Trigger.entries.groupBy { it.taps }.values.forEach { triggers -> Column {
-        // The first starts unfolded, to show what is inside the others.
-        var open by rememberSaveable { mutableStateOf(triggers[0]==Trigger.entries[0]) }
+    Trigger.entries.groupBy { it.button }.forEach { (b,triggers) -> Column {
+        // The first starts unfolded, to show what is inside the other.
+        var open by rememberSaveable { mutableStateOf(b==Button.Up) }
         val turn by animateFloatAsState(if(open) 180f else 0f)
         SegmentedListItem({ open=!open },segment(0,if(open) triggers.size+1 else 1),
             Modifier.semantics { if(open) collapse { open=false; true } else expand { open=true; true } },
-            leadingContent={ Glyph(triggers[0].icon) },
+            leadingContent={ Glyph(b.icon) },
             // It stays while unfolded, so nothing in this row moves.
             supportingContent={ Summary(triggers.filter { c.used(it) }) },
             trailingContent={ Icon(painterResource(R.drawable.ic_expand),null,Modifier.rotate(turn)) },
-            colors=rowColors()) { Title(string(triggers[0].title)) }
+            colors=rowColors()) { Title(string(b.title)) }
         AnimatedVisibility(open) {
             Column(Modifier.padding(top=ListItemDefaults.SegmentedGap),Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 triggers.forEachIndexed { i,t -> Gesture(segment(i+1,triggers.size+1),t) }
@@ -94,7 +94,7 @@ private fun Gestures() = Column(verticalArrangement=Arrangement.spacedBy(6.dp)) 
     } }
 }
 
-// The actions in one line, each after its button's symbol, if wanted, and before the icon of the app it is about.
+// The actions in one line, each after its gesture's symbol, if wanted, and before the icon of the app it is about.
 @Composable
 private fun Summary(used:List<Trigger>, symbols:Boolean=true) {
     val c = context()
@@ -103,7 +103,7 @@ private fun Summary(used:List<Trigger>, symbols:Boolean=true) {
         used.forEachIndexed { i,t ->
             if(i>0) append(", ")
             if(symbols) {
-                appendInlineContent(t.name,string(t.button.title))
+                appendInlineContent(t.name,string(t.title))
                 append("\u00A0")
             }
             append(string(c.action(t).title))
@@ -115,7 +115,7 @@ private fun Summary(used:List<Trigger>, symbols:Boolean=true) {
         if(used.isEmpty()) append(onOff(false))
     }
     val inline = used.flatMapIndexed { i,t -> listOf(
-        t.name to inline { Icon(painterResource(t.button.icon),it,Modifier.fillMaxSize()) },
+        t.name to inline { Icon(painterResource(t.icon),it,Modifier.fillMaxSize()) },
         t.app to inline { name -> apps[i]?.let { Image(it.icon,name,Modifier.fillMaxSize()) } },
     ) }.toMap()
     Text(text,maxLines=1,overflow=TextOverflow.Ellipsis,inlineContent=inline)
@@ -127,10 +127,10 @@ private fun inline(content:@Composable (String)->Unit) = InlineTextContent(Place
 private fun Gesture(shapes:ListItemShapes, t:Trigger) {
     val c = context()
     val nav = LocalNav.current
-    val title = string(t.button.title)
-    val name = stringResource(R.string.pair,string(t.title),title)
+    val title = string(t.title)
+    val name = stringResource(R.string.pair,string(t.button.title),title)
     SegmentedListItem({ nav.open(t.page()) },shapes,
-        leadingContent={ Box(Modifier.size(40.dp),Alignment.Center) { Icon(painterResource(t.button.icon),null) } },
+        leadingContent={ Box(Modifier.size(40.dp),Alignment.Center) { Icon(painterResource(t.icon),null) } },
         supportingContent={ Summary(listOf(t),false) },
         trailingContent={ Row(Modifier.height(32.dp),Arrangement.spacedBy(16.dp),Alignment.CenterVertically) {
             VerticalDivider()
