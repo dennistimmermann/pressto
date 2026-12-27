@@ -34,6 +34,9 @@
  <string name="quick_settings">Quick Settings</string>
  <string name="previous_app">Previous app</string>
  <string name="open_app">Open app</string>
+ <string name="show_note">Show Side Note</string>
+ <string name="show_note_needs">Needs Side Note with media information</string>
+ <string name="nothing_playing">Nothing playing</string>
  <string name="app">App</string>
  <string name="double_note">Press twice quickly. Single presses still change the volume.</string>
  <string name="action">Action</string>

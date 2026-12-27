@@ -110,7 +110,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         val a=action(t)
         yielded=false
         vibration(t).effect?.let(::vibrate)
-        if(sideNote() && a!=Action.Screenshot) note.show(line(t)) else note.hide()
+        if(sideNote() && a!=Action.Screenshot && can(a)) note.show(line(t)) else note.hide()
         media.stop()
         if(a.media!=0) media.press(a,preferred(t)) else perform(t,torch)
     }
@@ -118,6 +118,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     // Those that switch between two say which it will be, Open app which app.
     private fun line(t:Trigger):Line {
         val a=action(t)
+        if(a==Action.ShowNote) return media.now() ?: Line(getString(R.string.nothing_playing),icon=a.icon)
         media.plays(a)?.let { return Line(getString(if(it) R.string.play else R.string.pause),playing=it) }
 
         val app=if(a==Action.OpenApp) picked(t) else null

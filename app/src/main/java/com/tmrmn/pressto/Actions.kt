@@ -24,7 +24,9 @@ enum class Action(val title:Int, val icon:Int, val global:Int=0, val media:Int=0
     Notifications(R.string.notifications,R.drawable.ic_notifications,AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS),
     QuickSettings(R.string.quick_settings,R.drawable.ic_toggle_on,AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS),
     PreviousApp(R.string.previous_app,R.drawable.ic_swap_horiz),
-    OpenApp(R.string.open_app,R.drawable.ic_grid_view);
+    OpenApp(R.string.open_app,R.drawable.ic_grid_view),
+    // Only what Side Note shows (ButtonService.line), nothing else.
+    ShowNote(R.string.show_note,R.drawable.ic_label);
 
     // Whether it may start the preferred app.
     val starts get() = media!=0 && this!=Pause
@@ -50,6 +52,9 @@ fun trigger(key:Int, taps:Int) = Trigger.entries.first { it.button.key==key && i
 fun Context.action(t:Trigger) = Action.entries.getOrNull(prefs.getInt(t.pref,t.default.ordinal)) ?: t.default
 // Only double taps are on by default: a triple tap delays the double one, and a long press takes the place of changing the volume.
 fun Context.used(t:Trigger) = prefs.getBoolean(t.on,t.taps==2)
+
+// Whether it can do anything as Pressto is set: Show Side Note needs the song there.
+fun Context.can(a:Action) = a!=Action.ShowNote || sideNote() && song()
 
 // The app that trigger's action is about, or null: the one to open, or the preferred player.
 fun Context.picked(t:Trigger) = if(action(t)==Action.OpenApp) prefs.getString(t.open,null)?.takeIf { packageManager.getLaunchIntentForPackage(it)!=null } else preferred(t)

@@ -113,11 +113,11 @@ private fun Loading() = Box(Modifier.fillMaxWidth().padding(24.dp),Alignment.Cen
 
 private val centred = Modifier.fillMaxWidth().wrapContentWidth()
 
-// Radio rows with a summary (0 for none).
+// Radio rows with a summary (0 for none), greyed out where can says no.
 @Composable
-private fun Choices(options:List<Pair<Int,Int>>, selected:Int, pick:(Int)->Unit) =
+private fun Choices(options:List<Pair<Int,Int>>, selected:Int, can:(Int)->Boolean={ true }, pick:(Int)->Unit) =
     Section(null,*options.mapIndexed { i,(title,summary) -> @Composable { s:ListItemShapes ->
-        SegmentedListItem(selected=i==selected,onClick={ pick(i) },shapes=s,modifier=radio,leadingContent={ RadioButton(i==selected,null,mute) },
+        SegmentedListItem(selected=i==selected,onClick={ pick(i) },shapes=s,modifier=radio,enabled=can(i),leadingContent={ RadioButton(i==selected,null,mute,can(i)) },
             supportingContent=if(summary==0) null else { { Text(string(summary)) } },colors=rowColors()) { Text(string(title)) }
     } }.toTypedArray(),modifier=Modifier.selectableGroup())
 
@@ -161,7 +161,7 @@ fun ActionPage(t:Trigger) {
 
     Screen(string(R.string.action)) {
         item {
-            Choices(Action.entries.map { it.title to 0 },picked.ordinal) {
+            Choices(Action.entries.map { it.title to if(c.can(it)) 0 else R.string.show_note_needs },picked.ordinal,{ c.can(Action.entries[it]) }) {
                 c.prefs.edit().putInt(t.pref,it).apply()
                 if(Action.entries[it]==Action.OpenApp && c.picked(t)==null) nav.open(t.page(Part.App))
             }
