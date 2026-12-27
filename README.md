@@ -34,6 +34,9 @@ change the volume. It is coming to Google Play; until then, install it from here
 Download the APK from the [latest release](https://github.com/dennistimmermann/pressto/releases/latest) and open it on a phone with Android 14 or later. Android asks you to allow
 installs from your browser or Files app first.
 
+For updates, add Pressto to [Obtainium](https://github.com/ImranR98/Obtainium), an app that installs new versions straight from
+GitHub: [open this link](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/dennistimmermann/pressto) on your phone, or paste `https://github.com/dennistimmermann/pressto` there.
+
 ## Permissions
 
 Pressto needs its **accessibility service**, the only way an app can notice taps and long presses
