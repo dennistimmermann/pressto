@@ -37,9 +37,6 @@ main.screens::-webkit-scrollbar { display: none; }
 .centred .claim { opacity: 0; transition: none; }
 .apart .name > :first-child { transform: translateX(-.2em); }
 .apart .name > :last-child { transform: translateX(.2em); }
-.name .dots { position: absolute; left: 100%; top: 0; white-space: nowrap; color: var(--hi); }
-.dots span { margin-left: .04em; opacity: 0; transform: scale(.2); transform-origin: 50% 80%; transition: opacity .15s, transform .5s cubic-bezier(.3, 1.9, .5, 1); }
-.dots .in { opacity: 1; transform: none; }
 
 /* Comes in as the headline splits. */
 .more { position: absolute; left: calc(50% - 22px); bottom: 24px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--key); color: #fff; cursor: pointer; opacity: 0; transition: opacity .9s .9s, background .25s; }
@@ -82,15 +79,10 @@ main.screens::-webkit-scrollbar { display: none; }
 .text { flex: 1; min-height: 0; padding: calc(3 * var(--u)) 0 calc(8 * var(--u)); writing-mode: vertical-rl; display: flex; flex-direction: column; justify-content: center; white-space: nowrap; }
 .text b { font: 700 calc(5.4 * var(--u))/1.15 Manrope, sans-serif; letter-spacing: -.02em; }
 .text span { font-size: calc(2.9 * var(--u)); line-height: 1.3; }
-/* The played part is a wave while the song plays, else straight like the rest. */
-.text i { position: relative; block-size: 10px; margin-block-start: calc(1.4 * var(--u)); background: linear-gradient(color-mix(in srgb, currentColor 25%, transparent) 0 0) 50% 100% / 4px calc((1 - var(--at)) * 100%) no-repeat; }
-.text i::before, .text i::after { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--at) * 100%); transition: opacity .4s; }
-.text i::before { opacity: 0; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40'%3E%3Cpath d='M5-20Q-1-10 5 0T5 20T5 40T5 60' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 10px 40px repeat-y; animation: wave 2.5s linear infinite; }
-.text i::after { background: linear-gradient(currentColor 0 0) 50% / 4px no-repeat; }
-.playing i::before { opacity: 1; }
-.playing i::after { opacity: 0; }
-@keyframes wave { to { mask-position: 0 -40px; } }
-.said .card, .said .text span, .said .text i { display: none; }
+/* Drawn by bar() in site.js; ten of the app's dp wide, at the title's scale. */
+.bar { inline-size: 100%; block-size: calc(3.6 * var(--u)); margin-block-start: calc(1 * var(--u)); fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+.bar :first-child { opacity: .25; }
+.said .card, .said .text span, .said .bar { display: none; }
 .said .text { padding: 0; width: calc(9.5 * var(--u)); text-align: center; }
 
 /* German law wants these within reach on every screen. */

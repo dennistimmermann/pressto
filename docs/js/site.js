@@ -49,10 +49,11 @@ class Site {
   open = false;
   song = 0;
   sang = -9;
-  at = .2;
+  at = .4;
+  swell = 1;
   playing = true;
   said = '';
-  state = { note: '', on: false, apart: false, dots: 0, k: 0, fade: 1 };
+  state = { note: '', on: false, apart: false, k: 0, fade: 1 };
 
   start() {
     this.init();
@@ -73,13 +74,12 @@ class Site {
     this.write();
     setInterval(() => this.play(), 250);
 
-    // Pressto, Press to, a ping from the gap, then one dot after another.
-    if (this.mq.matches) this.set({ apart: true, dots: 3 });
+    // Pressto, Press to, then a ping from the gap.
+    if (this.mq.matches) this.set({ apart: true });
     else {
       const at = this.enters();
       setTimeout(() => this.set({ apart: true }), at);
       setTimeout(() => this.ping(), at + 2250);
-      for (const n of [1, 2, 3]) setTimeout(() => this.set({ dots: n }), at + 2400 + n * 420);
     }
 
     this.mq.addEventListener('change', () => this.loop());
@@ -93,7 +93,6 @@ class Site {
     const s = Object.assign(this.state, change);
     this.root.classList.toggle('apart', s.apart);
     this.root.classList.toggle('changing', !s.fade);
-    document.querySelectorAll('.dots span').forEach((dot, i) => dot.classList.toggle('in', i < s.dots));
     document.querySelectorAll('.action').forEach((line, i) => { line.textContent = 'to ' + actions[i][s.k]; });
     $('.hint').classList.toggle('out', !s.on);
     $('.hint span').textContent = s.note;
@@ -212,15 +211,30 @@ class Site {
     this.said = '';
     this.song = (this.song + by) % songs.length;
     this.sang = this.now();
-    this.at = 0;
+    this.at = this.mq.matches ? .4 : 0;
     this.playing = true;
     this.change();
   }
   play() {
     if (!this.open || !this.playing) return;
-    this.at = Math.min(1, this.at + .004);
-    $('.note').style.setProperty('--at', this.at);
     if (!this.mq.matches && !this.said && this.now() - this.sang > 6) this.next(1);
+  }
+  // The song's progress as in the app, Material 3's wavy indicator: a wave while it plays, flat at the song's beginning and end, a
+  // gap, the rest and a dot at its end. Songs run fast here, so that one sees it move.
+  bar(t) {
+    const svg = $('.bar'), box = svg.getBoundingClientRect(), long = box.height / box.width * 10, still = this.mq.matches;
+    const by = still ? 1 : Math.min(.05, t - (this.barred || t));
+    this.barred = t;
+    if (!this.open || !box.width) return;
+    if (this.playing && !still) this.at = Math.min(1, this.at + by * .05);
+    const waves = this.playing && this.at >= .1 && this.at < .95;
+    this.swell = Math.max(0, Math.min(1, this.swell + (waves ? 2 : -2) * by));
+    const end = 2 + (long - 4) * this.at, to = long - 2, x = (y) => (5 + 3 * this.swell * Math.sin(6.2832 * ((y - 2) / 40 + (still ? 0 : t)))).toFixed(2);
+    let line = `M${x(2)} 2`;
+    for (let y = 3; y < end; y++) line += `L${x(y)} ${y}`;
+    svg.setAttribute('viewBox', `0 0 10 ${long}`);
+    svg.children[0].setAttribute('d', end + 8 < to ? `M5 ${end + 8}V${to}` : '');
+    svg.children[1].setAttribute('d', `${line}L${x(end)} ${end}M5 ${to}h0`);
   }
   change() {
     const note = $('.note');
@@ -232,10 +246,8 @@ class Site {
   write() {
     const note = $('.note'), [title, artist] = this.said ? [this.said, ''] : songs[this.song];
     note.classList.toggle('said', !!this.said);
-    note.classList.toggle('playing', this.playing);
     note.querySelector('b').textContent = title;
     note.querySelector('span').textContent = artist;
-    note.style.setProperty('--at', this.at);
     // As in the app: a triangle says that it now plays.
     note.querySelector('path').setAttribute('d', this.playing ? 'M8 5v14l11-7z' : 'M6 5h4v14H6zM14 5h4v14h-4z');
     const c = note.querySelector('canvas'), g = c.getContext('2d'), n = 17, size = c.width = c.height = 510, gap = size / n;
@@ -293,6 +305,7 @@ class Site {
     g.clearRect(0, 0, w, h);
     this.draw(g, w, h, t);
     this.flush(g);
+    this.bar(t);
   }
 
   // Dots are collected by colour and drawn together, which is much faster.
