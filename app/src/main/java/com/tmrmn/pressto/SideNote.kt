@@ -14,6 +14,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.Display
@@ -91,7 +92,7 @@ class SideNote(c:Context): View(c) {
         const val least=60f     // its shortest, however short the text
         const val dim=30        // the progress's rest, in % of the text's opacity
         // Android's style, all but float growing with a large font as a song's depth does (tall):
-        const val float=12f     // off the screen's edge, and its ends
+        val float=if(Build.VERSION.SDK_INT>=37) 8f else 12f // off the screen's edge, and its ends
         const val across=60f    // the pill; its ends are round
         const val button=40f    // across, before the text
         const val inset=10f     // from the pill's end to it
@@ -183,7 +184,7 @@ class SideNote(c:Context): View(c) {
                 fade(0f) { content=next; resize() }
             }
         }
-        if(pill) context.panel(blur=glass!=null).let { ground.color=it.ground; ink.color=it.ink; accent.color=it.accent; mark.color=it.mark; rail=it.track }
+        if(pill) context.panel(blur=glass!=null && context.blurs()).let { ground.color=it.ground; ink.color=it.ink; accent.color=it.accent; mark.color=it.mark; rail=it.track }
         else {
             val (back,front)=context.colours()
             ground.color=back

@@ -72,14 +72,17 @@ fun Context.colours(dark:Boolean=resources.configuration.isNightModeActive):Pair
 // Side Note's colours in the Android style, the system's own from the wallpaper as its volume panel has them: the ground, the text, the
 // button and its symbol, the progress's rest. From Android 17 its ground is see-through over a blur, or where Android can't blur, such as
 // in battery saver, SystemUI's solid colours for that (volume_dialog_view_background_blur_fallback).
+// Its opacity is measured on Android 17 QPR2.
 class Panel(val ground:Int, val ink:Int, val accent:Int, val mark:Int, val track:Int)
 fun Context.panel(dark:Boolean=resources.configuration.isNightModeActive, blur:Boolean=false):Panel {
-    val accented = Build.VERSION.SDK_INT>=37
-    val (ground,ink,accent,mark,track) = (if(dark) listOf(if(accented) system.system_accent1_800 else system.system_surface_dark,system.system_on_surface_dark,
-        system.system_primary_dark,system.system_on_primary_dark,system.system_surface_container_highest_dark)
-    else listOf(if(blur) system.system_accent1_100 else if(accented) system.system_accent1_200 else system.system_surface_light,system.system_on_surface_light,
-        system.system_primary_light,system.system_on_primary_light,system.system_surface_container_highest_light)).map(::getColor)
-    return Panel(if(blur) ColorUtils.setAlphaComponent(ground,128) else ground,ink,accent,mark,track)
+    fun pick(light:Int, night:Int) = getColor(if(dark) night else light)
+    val ground = when {
+        blur -> ColorUtils.setAlphaComponent(pick(system.system_accent1_100,system.system_accent1_800),if(dark) 179 else 230)
+        Build.VERSION.SDK_INT>=37 -> pick(system.system_accent1_200,system.system_accent1_800)
+        else -> pick(system.system_surface_light,system.system_surface_dark)
+    }
+    return Panel(ground,pick(system.system_on_surface_light,system.system_on_surface_dark),pick(system.system_primary_light,system.system_primary_dark),
+        pick(system.system_on_primary_light,system.system_on_primary_dark),pick(system.system_surface_container_highest_light,system.system_surface_container_highest_dark))
 }
 
 @ChecksSdkIntAtLeast(api=37)

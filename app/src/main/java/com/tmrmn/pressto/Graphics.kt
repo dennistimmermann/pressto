@@ -78,16 +78,15 @@ fun Noted(on:Boolean, at:Int, left:Boolean, modifier:Modifier=Modifier) {
     val radius = context().sideNoteRadius()*19/36f
     val night = isSystemInDarkTheme()
     val pill = context().style()==Style.Android
-    val (ground,ink) = context().colours(night).let { (g,i) -> Color(g) to Color(i) }
-    val panel = context().panel(night)
+    val (ground,ink,accent) = (if(pill) context().panel(night).run { listOf(ground,ink,accent) } else context().colours(night).let { (g,i) -> listOf(g,i,i) }).map(::Color)
     Art(modifier) { colors,dark ->
         phone(colors,dark)
         // As the note on a real screen: drawn from a bezel at the top, turned to its edge.
         translate(if(left) 106f else 194f,44+212*at/100f+if(left) 30 else -30) { rotate(if(left) -90f else 90f,Offset.Zero) {
             if(pill) clipRect(-20f,0f,80f,40f) { translate(0f,30*out-26) {
-                drawRoundRect(Color(panel.ground),Offset(-4f,0f),Size(68f,22f),CornerRadius(11f))
-                drawCircle(Color(panel.accent),7f,Offset(7f,11f))
-                drawRoundRect(Color(panel.ink),Offset(19f,9.5f),Size(28f,3f),CornerRadius(1.5f))
+                drawRoundRect(ground,Offset(-4f,0f),Size(68f,22f),CornerRadius(11f))
+                drawCircle(accent,7f,Offset(7f,11f))
+                drawRoundRect(ink,Offset(19f,9.5f),Size(28f,3f),CornerRadius(1.5f))
             } }
             else {
                 drawPath(Path().apply { asAndroidPath().bulge(60f,60f,19*out,radius) },ground)
