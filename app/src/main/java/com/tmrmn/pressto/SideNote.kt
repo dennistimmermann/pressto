@@ -54,9 +54,9 @@ fun Context.sideNoteFlip() = prefs.getBoolean("sideNoteFlip",false)
 // Its corners' radius in dp, and how long it stays in ms.
 fun Context.sideNoteRadius() = prefs.getInt("sideNoteRadius",18)
 fun Context.sideNoteTime() = prefs.getInt("sideNoteTime",2000)
-// Its look: a bulge out of the bezel, or a pill as the volume panel of the Android the phone runs (panel()). Pref "sideNoteStyle" keeps the index.
+// Its look: a bulge out of the bezel, or a pill as the volume panel of the Android the phone runs (panel()). Pref "sideNoteStyle" keeps the name (pick()).
 enum class Style(val title:Int) { Bezel(R.string.bezel), Android(R.string.android) }
-fun Context.style() = Style.entries.getOrNull(prefs.getInt("sideNoteStyle",0)) ?: Style.Bezel
+fun Context.style() = pick("sideNoteStyle",Style.entries,Style.Bezel)
 
 // What Side Note shows: an action's name, or a song with its artist. playing: ▶ or ⏸, null for none; icon: the action's symbol, 0 for none;
 // position in ms, read as it is drawn.

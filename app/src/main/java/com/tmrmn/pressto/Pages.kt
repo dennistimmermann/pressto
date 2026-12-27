@@ -162,7 +162,7 @@ fun ActionPage(t:Trigger) {
     Screen(string(R.string.action)) {
         item {
             Choices(Action.entries.map { it.title to if(c.can(it)) 0 else R.string.show_note_needs },picked.ordinal,{ c.can(Action.entries[it]) }) {
-                c.prefs.edit().putInt(t.pref,it).apply()
+                c.prefs.edit().putString(t.pref,Action.entries[it].name).apply()
                 if(Action.entries[it]==Action.OpenApp && c.picked(t)==null) nav.open(t.page(Part.App))
             }
         }
@@ -207,7 +207,7 @@ fun VibrationPage(t:Trigger) {
     Screen(string(R.string.vibration)) {
         item {
             Choices(Vibration.entries.map { it.title to 0 },picked.ordinal) {
-                c.prefs.edit().putInt(t.vibration,it).apply()
+                c.prefs.edit().putString(t.vibration,Vibration.entries[it].name).apply()
                 Vibration.entries[it].effect?.let(c::vibrate)
             }
         }
@@ -261,7 +261,7 @@ fun StylePage() {
 
     Screen(string(R.string.style),aside=true) {
         item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
-        item { Choices(Style.entries.map { it.title to 0 },c.style().ordinal) { c.prefs.edit().putInt("sideNoteStyle",it).apply() } }
+        item { Choices(Style.entries.map { it.title to 0 },c.style().ordinal) { c.prefs.edit().putString("sideNoteStyle",Style.entries[it].name).apply() } }
     }
 }
 

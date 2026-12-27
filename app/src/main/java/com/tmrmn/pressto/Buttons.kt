@@ -26,6 +26,8 @@ val Context.prefs:SharedPreferences get() {
 }
 val Context.local get() = getSharedPreferences("local",0)
 fun Context.on() = prefs.getBoolean("on",true)
+// The entry a pref holds, by its name. Through all, as getString would throw on a number, which prefs once held.
+fun <E:Enum<E>> Context.pick(key:String, entries:List<E>, default:E) = entries.find { it.name==prefs.all[key] } ?: default
 
 // Apps in which Pressto leaves the buttons alone: by default cameras and clocks, where they are the shutter or snooze an alarm.
 fun Context.offApps():Set<String> = prefs.getStringSet("offApps",null)
