@@ -15,6 +15,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.SystemClock
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.Display
@@ -33,6 +34,7 @@ import android.widget.FrameLayout
 import androidx.annotation.RequiresApi
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.withTranslation
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.cos
@@ -101,6 +103,10 @@ class SideNote(c:Context): View(c) {
         const val icon=24f      // the action's symbol on it
         const val glyph=14f     // play or pause on it
         const val track=3f      // the progress
+        const val swing=1.5f    // how far its wave goes up and down while the song plays, as in Android's media player
+        const val wave=20f      // the length of one
+        const val lap=2500L     // how long that takes to pass
+        const val ebb=550f      // the wave flattening once paused
         const val floor=10.5f   // its middle, from the pill's inner edge
         const val raise=3f      // the text, moved up for it
         const val blur=6f       // the shadow, as the pill floats
@@ -122,7 +128,10 @@ class SideNote(c:Context): View(c) {
     private val ground=Paint(Paint.ANTI_ALIAS_FLAG)
     private val ink=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { typeface=face }
     private val shine=Paint(Paint.ANTI_ALIAS_FLAG)
-    private val bar=Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap=Paint.Cap.ROUND }
+    private val bar=Paint(Paint.ANTI_ALIAS_FLAG).apply { style=Paint.Style.STROKE; strokeCap=Paint.Cap.ROUND; strokeJoin=Paint.Join.ROUND }
+    // How high Android's wave is, 0 flat to 1, and when it was last drawn.
+    private var swell=1f
+    private var seen=0L
     // Android's button and its symbol, and the progress's rest (rail).
     private val accent=Paint(Paint.ANTI_ALIAS_FLAG)
     private val mark=Paint(Paint.ANTI_ALIAS_FLAG)
@@ -232,6 +241,7 @@ class SideNote(c:Context): View(c) {
     private fun open() {
         edge=side()
         pill=context.style()==Style.Android
+        swell=1f
         glass=if(pill && context.blurs()) SurfaceView(context).apply { holder.setFormat(PixelFormat.TRANSLUCENT) } else null
         host=glass?.let { FrameLayout(context).apply { addView(it); addView(this@SideNote,LP.MATCH_PARENT,LP.MATCH_PARENT) } } ?: this
         // See-through, its own shadow would show in it.
@@ -392,7 +402,8 @@ class SideNote(c:Context): View(c) {
     }
     private fun height(c:Content, second:Boolean) = c.pen(second).run { descent()-ascent() }
 
-    // How far the song is, under its text from x: a line in the rail's colour (Bezel's dimmed), the text's or Android's accent up to there.
+    // How far the song is, under its text from x: a line in the rail's colour (Bezel's dimmed), the text's or Android's accent up to there,
+    // which is a wave in Android's style while the song plays.
     private fun Canvas.progress(c:Content, x:Float) {
         val line=c.line
         val y=c.depth/2-(if(pill) floor else under)*tall
@@ -403,11 +414,36 @@ class SideNote(c:Context): View(c) {
         bar.strokeWidth=2*half
         bar.color=rail
         bar.alpha=if(pill) opaque else opaque*dim/100
-        drawLine(from,y,from+long,y,bar)
+        val end=from+long*line.position().coerceIn(0,line.length)/line.length
+        drawLine(end,y,from+long,y,bar)
         bar.color=if(pill) accent.color else ink.color
         bar.alpha=opaque
-        drawLine(from,y,from+long*line.position().coerceIn(0,line.length)/line.length,y,bar)
-        postInvalidateDelayed(tick)
+        val moves=pill && ripple(line.playing==true)
+        if(moves) drawPath(wave(from,end,y),bar) else drawLine(from,y,end,y,bar)
+        if(moves && ValueAnimator.areAnimatorsEnabled()) invalidate() else postInvalidateDelayed(tick)
+    }
+
+    // Lets the wave rise or flatten a bit further; whether there is one.
+    private fun ripple(playing:Boolean):Boolean {
+        val now=SystemClock.uptimeMillis()
+        // It is drawn more rarely while flat.
+        val by=min(now-seen,32L)/ebb
+        seen=now
+        swell=if(playing) min(1f,swell+by) else maxOf(0f,swell-by)
+        return swell>0
+    }
+
+    // Flat at both ends, so it runs into the straight rest.
+    private fun wave(from:Float, end:Float, y:Float) = Path().apply {
+        val long=wave*tall
+        val phase=(SystemClock.uptimeMillis()%lap).toFloat()/lap
+        moveTo(from,y)
+        var x=from
+        while(x<end) {
+            x=min(x+tall,end)
+            val high=swing*tall*swell*min(1f,min(x-from,end-x)/(long/2))
+            lineTo(x,y+high*sin(2*PI.toFloat()*((x-from)/long+phase)))
+        }
     }
 
     // Android's button, centred on 0: the cover, darkened under play or pause, or the accent with play, pause or the symbol.
