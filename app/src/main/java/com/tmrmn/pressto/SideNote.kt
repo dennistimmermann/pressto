@@ -102,13 +102,16 @@ class SideNote(c:Context): View(c) {
         const val after=22f     // from the text to the pill's end
         const val icon=24f      // the action's symbol on it
         const val glyph=14f     // play or pause on it
-        const val track=3f      // the progress
-        const val swing=1.5f    // how far its wave goes up and down while the song plays, as in Android's media player
-        const val wave=20f      // the length of one
-        const val lap=2500L     // how long that takes to pass
-        const val ebb=550f      // the wave flattening once paused
+        // The progress, as Material 3's wavy progress indicator.
+        const val track=4f      // its line, and the dot at its end
+        const val split=4f      // between the played part and the rest
+        const val swing=3f      // how far its wave goes up and down while the song plays
+        const val wave=40f      // the length of one
+        const val lap=1000L     // how long that takes to pass
+        const val ebb=500f      // the wave rising, or flattening once paused
+        val waves=.1f..<.95f    // it is flat at the song's beginning and end
         const val floor=10.5f   // its middle, from the pill's inner edge
-        const val raise=3f      // the text, moved up for it
+        const val raise=5f      // the text, moved up for it
         const val blur=6f       // the shadow, as the pill floats
         const val shadow=60     // its opacity, of 255
         const val frost=23f     // how blurred the screen is behind it, from Android 17
@@ -402,23 +405,26 @@ class SideNote(c:Context): View(c) {
     }
     private fun height(c:Content, second:Boolean) = c.pen(second).run { descent()-ascent() }
 
-    // How far the song is, under its text from x: a line in the rail's colour (Bezel's dimmed), the text's or Android's accent up to there,
-    // which is a wave in Android's style while the song plays.
+    // How far the song is, under its text from x: a line in the rail's colour (Bezel's dimmed), the text's or Android's accent up to there.
+    // Android's is a wave while the song plays, apart from the rest, which ends in a dot.
     private fun Canvas.progress(c:Content, x:Float) {
         val line=c.line
         val y=c.depth/2-(if(pill) floor else under)*tall
         val half=(if(pill) track else thin)*tall/2
         val from=x+half
-        val long=c.wide-2*half
+        val to=x+c.wide-half
         val opaque=(255*alpha).toInt()
+        val share=line.position().coerceIn(0,line.length).toFloat()/line.length
+        val end=from+(to-from)*share
+        val rest=if(pill) end+2*half+split*tall else end
         bar.strokeWidth=2*half
         bar.color=rail
         bar.alpha=if(pill) opaque else opaque*dim/100
-        val end=from+long*line.position().coerceIn(0,line.length)/line.length
-        drawLine(end,y,from+long,y,bar)
+        if(rest<to) drawLine(rest,y,to,y,bar)
         bar.color=if(pill) accent.color else ink.color
         bar.alpha=opaque
-        val moves=pill && ripple(line.playing==true)
+        if(pill) drawPoint(to,y,bar)
+        val moves=pill && ripple(line.playing==true && share in waves)
         if(moves) drawPath(wave(from,end,y),bar) else drawLine(from,y,end,y,bar)
         if(moves && ValueAnimator.areAnimatorsEnabled()) invalidate() else postInvalidateDelayed(tick)
     }
@@ -433,16 +439,14 @@ class SideNote(c:Context): View(c) {
         return swell>0
     }
 
-    // Flat at both ends, so it runs into the straight rest.
     private fun wave(from:Float, end:Float, y:Float) = Path().apply {
-        val long=wave*tall
         val phase=(SystemClock.uptimeMillis()%lap).toFloat()/lap
-        moveTo(from,y)
+        fun high(x:Float) = y+swing*tall*swell*sin(2*PI.toFloat()*((x-from)/(wave*tall)+phase))
+        moveTo(from,high(from))
         var x=from
         while(x<end) {
             x=min(x+tall,end)
-            val high=swing*tall*swell*min(1f,min(x-from,end-x)/(long/2))
-            lineTo(x,y+high*sin(2*PI.toFloat()*((x-from)/long+phase)))
+            lineTo(x,high(x))
         }
     }
 
