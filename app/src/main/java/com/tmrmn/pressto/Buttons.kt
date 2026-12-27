@@ -55,7 +55,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private val handler=Handler(Looper.getMainLooper())
     private val taps=Taps(::gap,{ key,times -> used(trigger(key,times)) },::wait,::step) { key,times -> run(trigger(key,times)) }
     private val note by lazy { SideNote(this) }
-    private val media by lazy { Media(this) { note.show(it) } }
+    private val media by lazy { Media(this) { if(!yielded) note.show(it) } }
     private lateinit var torch:Torch
     private val due=Runnable { taps.due(SystemClock.uptimeMillis()) }
     // The buttons whose press Pressto took, so it takes their release too, whatever changed in between.
@@ -64,6 +64,8 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     private var off=emptySet<String>()
     // Until when the buttons are Android's, as the volume was just changed (pause); every press in that time extends it.
     private var quiet=0L
+    // The volume panel opened since the last action, so that action's song stays away too.
+    private var yielded=false
 
     override fun onServiceConnected() {
         prefs.registerOnSharedPreferenceChangeListener(this)
@@ -106,6 +108,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     // A screenshot would show the note, and has Android's own animation.
     private fun run(t:Trigger) {
         val a=action(t)
+        yielded=false
         vibration(t).effect?.let(::vibrate)
         if(sideNote() && a!=Action.Screenshot) note.show(line(t)) else note.hide()
         media.stop()
@@ -136,9 +139,14 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
             AudioManager.FLAG_SHOW_UI or AudioManager.FLAG_PLAY_SOUND or AudioManager.FLAG_VIBRATE)
     }
 
+    // The volume panel, which Side Note makes room for: Android tells when it opens, not when it closes.
     // The app in front: windows that aren't an activity (the keyboard, the volume panel, dialogs) don't count.
     override fun onAccessibilityEvent(e:AccessibilityEvent) {
         val name=ComponentName(e.packageName?.toString() ?: return,e.className?.toString() ?: return)
+        if(name.packageName=="com.android.systemui" && name.className.contains("volume",true)) {
+            yielded=true
+            note.dodge()
+        }
         if(runCatching { packageManager.getActivityInfo(name,0) }.isSuccess) app=name.packageName
     }
 
@@ -187,7 +195,8 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onUnbind(i:Intent?):Boolean {
         handler.removeCallbacksAndMessages(null)
         media.stop()
-        torch.stop()
+        // Switched off right away, it may never have connected.
+        if(::torch.isInitialized) torch.stop()
         live=null
         note.hide()
         prefs.unregisterOnSharedPreferenceChangeListener(this)

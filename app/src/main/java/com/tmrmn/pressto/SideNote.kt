@@ -292,6 +292,14 @@ class SideNote(c:Context): View(c) {
         private fun cut(s:String, second:Boolean) = TextUtils.ellipsize(s,pen(second),longest*scale,TextUtils.TruncateAt.END).toString()
     }
 
+    // Leaves early, unless its pages keep it out.
+    fun dodge() {
+        if(parent==null || leaving || rest!=null) return
+
+        removeCallbacks(leave)
+        leave.run()
+    }
+
     fun hide() {
         leaving=false
         removeCallbacks(leave)
