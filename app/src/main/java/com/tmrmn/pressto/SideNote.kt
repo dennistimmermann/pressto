@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
@@ -17,13 +18,18 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.view.Display
 import android.view.Gravity
+import android.view.RoundedRectBlurRegion
+import android.view.SurfaceView
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams as LP
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
+import android.widget.FrameLayout
+import androidx.annotation.RequiresApi
 import androidx.core.animation.doOnEnd
 import androidx.core.graphics.withTranslation
 import kotlin.math.abs
@@ -98,6 +104,7 @@ class SideNote(c:Context): View(c) {
         const val raise=3f      // the text, moved up for it
         const val blur=6f       // the shadow, as the pill floats
         const val shadow=60     // its opacity, of 255
+        const val frost=23f     // how blurred the screen is behind it, from Android 17
 
         // How far it reaches into the screen once out, at a font scale.
         fun reach(pill:Boolean, font:Float) = if(pill) float+across*maxOf(1f,font) else deeper*maxOf(1f,font)
@@ -121,6 +128,9 @@ class SideNote(c:Context): View(c) {
     private var rail=0
     // Android's style, set as it opens.
     private var pill=false
+    // Blurs the screen behind the pill (Context.blurs), and the window's view: with it below the note, else just the note.
+    private var glass:SurfaceView?=null
+    private var host:View=this
     private val path=Path()
     // The edge it is on, as Android's screen is turned: 0 right, 1 top, 2 left, 3 bottom.
     private var edge=0
@@ -173,7 +183,7 @@ class SideNote(c:Context): View(c) {
                 fade(0f) { content=next; resize() }
             }
         }
-        if(pill) context.panel().let { ground.color=it.ground; ink.color=it.ink; accent.color=it.accent; mark.color=it.mark; rail=it.track }
+        if(pill) context.panel(blur=glass!=null).let { ground.color=it.ground; ink.color=it.ink; accent.color=it.accent; mark.color=it.mark; rail=it.track }
         else {
             val (back,front)=context.colours()
             ground.color=back
@@ -221,16 +231,34 @@ class SideNote(c:Context): View(c) {
     private fun open() {
         edge=side()
         pill=context.style()==Style.Android
-        if(pill) ground.setShadowLayer(blur*scale,0f,0f,Color.argb(shadow,0,0,0)) else ground.clearShadowLayer()
+        glass=if(pill && context.blurs()) SurfaceView(context).apply { holder.setFormat(PixelFormat.TRANSLUCENT) } else null
+        host=glass?.let { FrameLayout(context).apply { addView(it); addView(this@SideNote,LP.MATCH_PARENT,LP.MATCH_PARENT) } } ?: this
+        // See-through, its own shadow would show in it.
+        if(pill && glass==null) ground.setShadowLayer(blur*scale,0f,0f,Color.argb(shadow,0,0,0)) else ground.clearShadowLayer()
         val thick=((reach(pill,resources.configuration.fontScale)+if(pill) blur else 0f)*1.3f*scale).toInt()
         val upright=edge%2==0
-        wm.addView(this,LP(if(upright) thick else LP.MATCH_PARENT,if(upright) LP.MATCH_PARENT else thick,LP.TYPE_ACCESSIBILITY_OVERLAY,
+        wm.addView(host,LP(if(upright) thick else LP.MATCH_PARENT,if(upright) LP.MATCH_PARENT else thick,LP.TYPE_ACCESSIBILITY_OVERLAY,
             LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCHABLE or LP.FLAG_LAYOUT_IN_SCREEN or LP.FLAG_LAYOUT_NO_LIMITS,PixelFormat.TRANSLUCENT).apply {
             gravity=listOf(Gravity.RIGHT,Gravity.TOP,Gravity.LEFT,Gravity.BOTTOM)[edge]
             setFitInsetsTypes(0)
             layoutInDisplayCutoutMode=LP.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         })
+        glass?.let { host.viewTreeObserver.addOnPreDrawListener(Frost(it)) }
         animator=animate(null,0f,1f,out,OvershootInterpolator(),{ shown=it })
+    }
+
+    // Keeps the blur where the pill is drawn; only on a change, as setting it asks for another frame.
+    @RequiresApi(37)
+    private inner class Frost(val glass:SurfaceView):ViewTreeObserver.OnPreDrawListener {
+        private var last=RectF()
+        override fun onPreDraw():Boolean {
+            val now=RectF(0f,low-deep,size,low).also { place().mapRect(it) }
+            if(now==last) return true
+
+            last=now
+            glass.setBlurRegions(listOf(RoundedRectBlurRegion(now,FloatArray(8) { deep/2 },1f,frost*scale)))
+            return true
+        }
     }
 
     // A line as it is drawn: its text cut to fit, and the note's length for it.
@@ -269,7 +297,10 @@ class SideNote(c:Context): View(c) {
         listOf(animator,fading,sizing).forEach(::drop)
         shown=0f
         alpha=1f
-        if(parent!=null) wm.removeViewImmediate(this)
+        if(parent==null) return
+
+        wm.removeViewImmediate(host)
+        (host as? FrameLayout)?.removeAllViews()
     }
 
     // Stops it without its end.
@@ -287,19 +318,21 @@ class SideNote(c:Context): View(c) {
         }
     }
 
-    // Drawn as if the bezel were at the top, then turned to its edge.
+    private val turn get()=listOf(90f,0f,-90f,180f)[edge]
+
+    // From a bezel at the top, with the note beginning at 0, to its edge.
+    private fun place() = Matrix().apply {
+        setTranslate(if(edge==0 || edge==3) width.toFloat() else 0f,if(edge>1) height.toFloat() else 0f)
+        preRotate(turn)
+        preTranslate(start(),0f)
+    }
+
+    // Its inner edge. Android's floats in from beyond the screen's edge, its shadow too.
+    private val low get()=if(pill) (float*scale+deep+blur*scale)*shown-blur*scale else deep*shown.coerceAtLeast(0f)
+
+    // Drawn as if the bezel were at the top; Bezel's widens as it comes out.
     override fun onDraw(canvas:Canvas) {
-        val turn=listOf(90f,0f,-90f,180f)[edge]
-        when(edge) {
-            0 -> canvas.translate(width.toFloat(),0f)
-            2 -> canvas.translate(0f,height.toFloat())
-            3 -> canvas.translate(width.toFloat(),height.toFloat())
-        }
-        canvas.rotate(turn)
-        canvas.translate(start(),0f)
-        // Its inner edge. Android's floats in from beyond the edge, its shadow too; Bezel's widens as it comes out.
-        val hidden=blur*scale
-        val low=if(pill) (float*scale+deep+hidden)*shown-hidden else deep*shown.coerceAtLeast(0f)
+        canvas.concat(place())
         path.rewind()
         if(pill) path.addRoundRect(0f,low-deep,size,low,deep/2,deep/2,Path.Direction.CW) else path.bulge(size,size*min(1f,.5f+.5f*shown),low,radius)
         canvas.drawPath(path,ground)
