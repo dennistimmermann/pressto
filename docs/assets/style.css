@@ -69,25 +69,29 @@ main.screens::-webkit-scrollbar { display: none; }
 .hint span { writing-mode: vertical-rl; font: 600 17px/1 Figtree, sans-serif; }
 .hint.out { opacity: 0; transform: translateX(24px); }
 
-/* Side Note, out of the edge behind the buttons. */
+/* Side Note, a pill as in the app's Android style, from behind the buttons. */
 .noted .hint { opacity: 0; }
-.note { --u: 1vh; position: absolute; right: 0; top: 50%; height: calc(72 * var(--u)); padding: 10px 60px 10px 10px; border-radius: 40px 0 0 40px; background: var(--hi); color: var(--base); display: flex; flex-direction: column; transform: translateY(-50%); pointer-events: none; transition: transform .6s cubic-bezier(.2, .9, .3, 1), height .4s cubic-bezier(.2, .9, .3, 1); }
-.note.out { transform: translate(110%, -50%); }
-.note::before, .note::after { content: ''; position: absolute; right: 0; width: 32px; height: 32px; }
-.note::before { bottom: calc(100% - 1px); background: radial-gradient(circle at 0 0, transparent 31.5px, var(--hi) 32px); }
-.note::after { top: calc(100% - 1px); background: radial-gradient(circle at 0 100%, transparent 31.5px, var(--hi) 32px); }
+.note { --u: 1vh; position: absolute; right: 60px; top: 50%; height: calc(72 * var(--u)); padding: 10px; border-radius: 50vh; background: var(--hi); color: var(--base); display: flex; flex-direction: column; transform: translateY(-50%); pointer-events: none; transition: transform .6s cubic-bezier(.2, .9, .3, 1), height .4s cubic-bezier(.2, .9, .3, 1); }
+.note.out { transform: translate(calc(100% + 80px), -50%); }
 .note > * { transition: opacity .28s; }
 .note.changing > * { opacity: 0; }
-.note.name { height: calc(44 * var(--u)); }
+.note.said { height: calc(44 * var(--u)); }
 .card { position: relative; flex: none; width: calc(21 * var(--u)); height: calc(21 * var(--u)); display: grid; place-items: center; }
-.card canvas { border-radius: 31px; background: var(--base); }
+.card canvas { border-radius: 50%; background: var(--base); }
 .card svg { position: relative; width: 34%; padding: 7%; border-radius: 50%; background: rgb(23 18 31 / .82); fill: #fff; }
 .text { flex: 1; min-height: 0; padding: calc(3 * var(--u)) 0; writing-mode: vertical-rl; display: flex; flex-direction: column; justify-content: center; white-space: nowrap; }
 .text b { font: 700 calc(5.4 * var(--u))/1.15 Manrope, sans-serif; letter-spacing: -.02em; }
 .text span { font-size: calc(2.9 * var(--u)); line-height: 1.3; }
-.text i { block-size: 5px; margin-block-start: calc(1.6 * var(--u)); border-radius: 3px; background: linear-gradient(currentColor, currentColor) 0 0 / 100% calc(var(--at) * 100%) no-repeat, color-mix(in srgb, currentColor 25%, transparent); }
-.name .card, .name .text span, .name .text i { display: none; }
-.name .text { width: calc(9.5 * var(--u)); text-align: center; }
+/* The played part is a wave while the song plays, else straight like the rest. */
+.text i { position: relative; block-size: 10px; margin-block-start: calc(1.4 * var(--u)); background: linear-gradient(color-mix(in srgb, currentColor 25%, transparent) 0 0) 50% 100% / 4px calc((1 - var(--at)) * 100%) no-repeat; }
+.text i::before, .text i::after { content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--at) * 100%); transition: opacity .4s; }
+.text i::before { opacity: 0; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 40'%3E%3Cpath d='M5-20Q-1-10 5 0T5 20T5 40T5 60' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 10px 40px repeat-y; animation: wave 2.5s linear infinite; }
+.text i::after { background: linear-gradient(currentColor 0 0) 50% / 4px no-repeat; }
+.playing i::before { opacity: 1; }
+.playing i::after { opacity: 0; }
+@keyframes wave { to { mask-position: 0 -40px; } }
+.said .card, .said .text span, .said .text i { display: none; }
+.said .text { width: calc(9.5 * var(--u)); text-align: center; }
 
 /* German law wants these within reach on every screen. */
 .law { display: flex; gap: 4px; font-size: 15px; color: var(--quiet); }
@@ -111,10 +115,13 @@ main.screens::-webkit-scrollbar { display: none; }
 .app .row b { display: block; font-size: 14px; font-weight: 600; color: #1B1B1F; }
 .app .row div { flex: 1; }
 .app .row > svg:first-child { width: 36px; height: 36px; padding: 8px; border-radius: 12px; background: #DDE1F9; color: #161B2C; }
+.app .row div { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.app .row div svg { width: 14px; height: 14px; vertical-align: -3px; }
 .app .first { border-radius: 20px 20px 3px 3px; }
 .app .row.mid { margin: 0; border-radius: 3px; }
 .app .row.end { margin: 0; border-radius: 3px 3px 20px 20px; }
 .app svg { flex: none; width: 18px; height: 18px; fill: currentColor; }
+.app .row:is(.mid, .end) > svg:first-child { background: none; }
 .app .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .switch { flex: none; width: 40px; height: 24px; padding: 3px; border: 2px solid #45464F; border-radius: 12px; }
 .switch::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: #45464F; }

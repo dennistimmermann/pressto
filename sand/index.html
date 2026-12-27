@@ -50,17 +50,18 @@
       <p>Your shortcuts work while the phone is locked.</p>
       <a class="badge" href="https://github.com/dennistimmermann/pressto/releases/latest">Download the APK</a>
       <p class="small">No analytics. No data collected or sent.</p>
-      <div class="phone" role="img" aria-label="Pressto’s settings: an action for each gesture and each volume button"><div aria-hidden="true">
+      <div class="phone" role="img" aria-label="Pressto’s settings: each volume button with its three gestures and their actions"><div aria-hidden="true">
         <i></i><i></i>
         <div class="app">
           <header><span><img src="assets/mark.svg" alt=""></span>Pressto</header>
           <div class="use">Use Pressto<span class="switch on"></span></div>
           <h3>Gestures</h3>
-          <div class="row first"><svg viewBox="0 0 24 24" class="line"><path d="M7,9h10a3,3 0,0 1,0 6h-10a3,3 0,0 1,0 -6z"/></svg><div><b>Long press</b>+ Play / pause</div><svg class="line" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></div>
-          <div class="row mid"><svg viewBox="0 0 960 960"><path d="M440,520L200,520L200,440L440,440L440,200L520,200L520,440L760,440L760,520L520,520L520,760L440,760L440,520Z"/></svg><div><b>Volume up</b>Play / pause</div><span class="switch on"></span></div>
-          <div class="row end"><svg viewBox="0 0 960 960"><path d="M200,520L200,440L760,440L760,520L200,520Z"/></svg><div><b>Volume down</b>Flashlight</div><span class="switch"></span></div>
-          <div class="row"><svg viewBox="0 0 24 24" class="line"><path d="M4.5,12a3,3 0,1 0,6 0a3,3 0,1 0,-6 0M13.5,12a3,3 0,1 0,6 0a3,3 0,1 0,-6 0"/></svg><div><b>Double tap</b>+ Next track, − Previous track</div><svg class="line" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
-          <div class="row"><svg viewBox="0 0 24 24" class="line"><path d="M2,12a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0M9.7,12a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0M17.4,12a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0"/></svg><div><b>Triple tap</b>+ Flashlight, − Mute</div><svg class="line" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+          <svg style="display:none"><symbol id="long" viewBox="0 0 24 24"><path d="M7,9h10a3,3 0,0 1,0 6h-10a3,3 0,0 1,0 -6z"/></symbol><symbol id="double" viewBox="0 0 24 24"><path d="M4.5,12a3,3 0,1 0,6 0a3,3 0,1 0,-6 0M13.5,12a3,3 0,1 0,6 0a3,3 0,1 0,-6 0"/></symbol><symbol id="triple" viewBox="0 0 24 24"><path d="M2,12a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0M9.7,12a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0M17.4,12a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0"/></symbol></svg>
+          <div class="row first"><svg viewBox="0 0 960 960"><path d="M440,520L200,520L200,440L440,440L440,200L520,200L520,440L760,440L760,520L520,520L520,760L440,760L440,520Z"/></svg><div><b>Volume up</b><svg viewBox="0 0 24 24" class="line"><use href="#long"/></svg> Play / pause, <svg viewBox="0 0 24 24" class="line"><use href="#double"/></svg> Next track</div><svg class="line" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></div>
+          <div class="row mid"><svg viewBox="0 0 24 24" class="line"><use href="#long"/></svg><div><b>Long press</b>Play / pause</div><span class="switch on"></span></div>
+          <div class="row mid"><svg viewBox="0 0 24 24" class="line"><use href="#double"/></svg><div><b>Double tap</b>Next track</div><span class="switch on"></span></div>
+          <div class="row end"><svg viewBox="0 0 24 24" class="line"><use href="#triple"/></svg><div><b>Triple tap</b>Flashlight</div><span class="switch"></span></div>
+          <div class="row"><svg viewBox="0 0 960 960"><path d="M200,520L200,440L760,440L760,520L200,520Z"/></svg><div><b>Volume down</b><svg viewBox="0 0 24 24" class="line"><use href="#long"/></svg> Mute, <svg viewBox="0 0 24 24" class="line"><use href="#double"/></svg> Previous track</div><svg class="line" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
           <h3>Behaviour</h3>
           <div class="row"><svg viewBox="0 0 960 960"><path d="M360,120L360,40L600,40L600,120L360,120ZM440,560L520,560L520,320L440,320L440,560ZM480,880Q406,880 340.5,851.5Q275,823 226,774Q177,725 148.5,659.5Q120,594 120,520Q120,446 148.5,380.5Q177,315 226,266Q275,217 340.5,188.5Q406,160 480,160Q542,160 599,180Q656,200 706,238L762,182L818,238L762,294Q800,344 820,401Q840,458 840,520Q840,594 811.5,659.5Q783,725 734,774Q685,823 619.5,851.5Q554,880 480,880ZM480,800Q596,800 678,718Q760,636 760,520Q760,404 678,322Q596,240 480,240Q364,240 282,322Q200,404 200,520Q200,636 282,718Q364,800 480,800ZM480,520Q480,520 480,520Q480,520 480,520Q480,520 480,520Q480,520 480,520Q480,520 480,520Q480,520 480,520Q480,520 480,520Q480,520 480,520Z"/></svg><div><b>Timing</b>Tap speed and pauses</div></div>
           <h3>Extras</h3>

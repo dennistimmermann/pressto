@@ -231,7 +231,8 @@ class Site {
   }
   write() {
     const note = $('.note'), [title, artist] = this.said ? [this.said, ''] : songs[this.song];
-    note.classList.toggle('name', !!this.said);
+    note.classList.toggle('said', !!this.said);
+    note.classList.toggle('playing', this.playing);
     note.querySelector('b').textContent = title;
     note.querySelector('span').textContent = artist;
     note.style.setProperty('--at', this.at);
