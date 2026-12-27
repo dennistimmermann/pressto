@@ -4,6 +4,8 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.os.Build
+import android.R.color as system
 import android.view.ContextThemeWrapper
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.R as M
@@ -63,4 +65,17 @@ fun Context.colours(dark:Boolean=resources.configuration.isNightModeActive):Pair
     2 -> parts.map { (part) -> hsl.map { prefs.getInt(part+it,0) }.let { (h,s,l) -> ColorUtils.HSLToColor(floatArrayOf(h.toFloat(),s/100f,l/100f)) } }
         .let { (ground,ink) -> ground to ink }
     else -> Color.BLACK to Color.WHITE
+}
+
+// Side Note's colours in the Android style, the system's own from the wallpaper as its volume panel has them: the ground, the text, the
+// button and its symbol, the progress's rest. From Android 17 the panel's ground is blurred and see-through; an overlay can't blur only
+// behind the note, so it takes the solid colours SystemUI falls back to where it can't blur (volume_dialog_view_background_blur_fallback).
+class Panel(val ground:Int, val ink:Int, val accent:Int, val mark:Int, val track:Int)
+fun Context.panel(dark:Boolean=resources.configuration.isNightModeActive):Panel {
+    val blurred = Build.VERSION.SDK_INT>=37
+    val (ground,ink,accent,mark,track) = (if(dark) listOf(if(blurred) system.system_accent1_800 else system.system_surface_dark,system.system_on_surface_dark,
+        system.system_primary_dark,system.system_on_primary_dark,system.system_surface_container_highest_dark)
+    else listOf(if(blurred) system.system_accent1_200 else system.system_surface_light,system.system_on_surface_light,
+        system.system_primary_light,system.system_on_primary_light,system.system_surface_container_highest_light)).map(::getColor)
+    return Panel(ground,ink,accent,mark,track)
 }

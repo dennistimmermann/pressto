@@ -57,7 +57,7 @@ fun context():Context {
 
 // Every screen. The note's have it out (Main), a trigger's four carry it and their Part; Agree is the standalone disclosure (StepPage).
 enum class Page(val trigger:Trigger?=null, val part:Part?=null) {
-    Welcome, Settings, Timing, Note, Place, Corners, Colours, Timeout, Apps, Access, About, Agree,
+    Welcome, Settings, Timing, Note, Style, Place, Corners, Colours, Timeout, Apps, Access, About, Agree,
     Up(Trigger.Up,Part.All), UpAction(Trigger.Up,Part.Action), UpVibration(Trigger.Up,Part.Vibration), UpApp(Trigger.Up,Part.App),
     Down(Trigger.Down,Part.All), DownAction(Trigger.Down,Part.Action), DownVibration(Trigger.Down,Part.Vibration), DownApp(Trigger.Down,Part.App),
     UpTriple(Trigger.UpTriple,Part.All), UpTripleAction(Trigger.UpTriple,Part.Action), UpTripleVibration(Trigger.UpTriple,Part.Vibration), UpTripleApp(Trigger.UpTriple,Part.App),
@@ -141,7 +141,7 @@ fun Screen(title:String, gap:Dp=12.dp, lockup:Boolean=false, aside:Boolean=false
     val page = MaterialTheme.colorScheme.surfaceContainer
     val c = context()
     val config = LocalConfiguration.current
-    val strip = if(aside && c.sideNote() && config.orientation==Configuration.ORIENTATION_PORTRAIT) (SideNote.deeper*maxOf(1f,config.fontScale)-6).dp else 0.dp
+    val strip = if(aside && c.sideNote() && config.orientation==Configuration.ORIENTATION_PORTRAIT) (SideNote.reach(c.style()==Style.Android,config.fontScale)-6).dp else 0.dp
     val start by animateDpAsState(if(c.sideNoteLeft()) strip else 0.dp)
     val end by animateDpAsState(if(c.sideNoteLeft()) 0.dp else strip)
     Scaffold(

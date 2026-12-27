@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -68,19 +69,30 @@ private fun DrawScope.phone(colors:ColorScheme, dark:Boolean) {
     listOf(58f to 40f,104f to 24f).forEach { (y,h) -> drawRoundRect(card,Offset(114f,y),Size(72f,h),CornerRadius(8f)) }
 }
 
-// "Side Note": the phone with the note, a line for its text, out at its height (%), or in the bezel while off.
+// "Side Note": the phone with the note, a line for its text, out at its height (%), or in the bezel while off; in the Android style a
+// pill with its button, floating in from beyond the screen's edge.
 @Composable
 fun Noted(on:Boolean, at:Int, left:Boolean, modifier:Modifier=Modifier) {
     val out by animateFloatAsState(if(on) 1f else 0f)
     // As deep as the real one is at 36 dp.
     val radius = context().sideNoteRadius()*19/36f
-    val (ground,ink) = context().colours(isSystemInDarkTheme()).let { (g,i) -> Color(g) to Color(i) }
+    val night = isSystemInDarkTheme()
+    val pill = context().style()==Style.Android
+    val (ground,ink) = context().colours(night).let { (g,i) -> Color(g) to Color(i) }
+    val panel = context().panel(night)
     Art(modifier) { colors,dark ->
         phone(colors,dark)
         // As the note on a real screen: drawn from a bezel at the top, turned to its edge.
         translate(if(left) 106f else 194f,44+212*at/100f+if(left) 30 else -30) { rotate(if(left) -90f else 90f,Offset.Zero) {
-            drawPath(Path().apply { asAndroidPath().bulge(60f,60f,19*out,radius) },ground)
-            drawRoundRect(ink.copy(out),Offset(20f,8f),Size(20f,3f),CornerRadius(1.5f))
+            if(pill) clipRect(-20f,0f,80f,40f) { translate(0f,30*out-26) {
+                drawRoundRect(Color(panel.ground),Offset(-4f,0f),Size(68f,22f),CornerRadius(11f))
+                drawCircle(Color(panel.accent),7f,Offset(7f,11f))
+                drawRoundRect(Color(panel.ink),Offset(19f,9.5f),Size(28f,3f),CornerRadius(1.5f))
+            } }
+            else {
+                drawPath(Path().apply { asAndroidPath().bulge(60f,60f,19*out,radius) },ground)
+                drawRoundRect(ink.copy(out),Offset(20f,8f),Size(20f,3f),CornerRadius(1.5f))
+            }
         } }
     }
 }

@@ -44,7 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-// Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Position, Corners, Colours and Timeout, Off in selected apps and About; the permission page
+// Sub-pages opened from Settings: each double tap, triple tap and long press (TriggerPage) with its Action, App and Vibration, Timing, Side Note with its Style, Position, Corners, Colours and Timeout, Off in selected apps and About; the permission page
 // is in Permissions.kt.
 
 // Plus and minus: Android's two loudspeakers look the same at the size of a text.
@@ -215,22 +215,25 @@ fun VibrationPage(t:Trigger) {
     }
 }
 
-// "Side Note": its switch, its appearance and its behaviour, all disabled while off. The real note stays out while these pages are open (ButtonService).
+// "Side Note": its switch, its appearance and its behaviour, all disabled while off; the Android style has its own corners and colours. The real
+// note stays out while these pages are open (ButtonService).
 @Composable
 fun NotePage() {
     val c = context()
     val on = c.sideNote()
     val song = c.song()
+    val style = c.style()
 
     Screen(string(R.string.side_note),aside=true) {
         item { Noted(on,c.sideNoteAt(),c.sideNoteLeft(),centred) }
         item { MainSwitch(string(R.string.use_side_note),on) { c.prefs.edit().putBoolean("sideNote",it).apply() } }
         item {
-            Section(string(R.string.appearance),
+            Section(string(R.string.appearance),*listOfNotNull<@Composable (ListItemShapes)->Unit>(
+                { Link(it,R.drawable.ic_style,string(R.string.style),string(style.title),Page.Style,on) },
                 { Link(it,R.drawable.ic_mobile,string(R.string.position),stringResource(R.string.place,string(if(c.sideNoteLeft()) R.string.left else R.string.right),c.sideNoteAt()),Page.Place,on) },
-                { Link(it,R.drawable.ic_rounded_corner,string(R.string.corners),stringResource(R.string.dp,c.sideNoteRadius()),Page.Corners,on) },
-                { Link(it,R.drawable.ic_palette,string(R.string.colours),string(c.colouring()),Page.Colours,on) },
-            )
+                if(style==Style.Bezel) { { Link(it,R.drawable.ic_rounded_corner,string(R.string.corners),stringResource(R.string.dp,c.sideNoteRadius()),Page.Corners,on) } } else null,
+                if(style==Style.Bezel) { { Link(it,R.drawable.ic_palette,string(R.string.colours),string(c.colouring()),Page.Colours,on) } } else null,
+            ).toTypedArray())
         }
         item {
             Section(string(R.string.behaviour),
@@ -249,6 +252,17 @@ fun NotePage() {
 @Composable
 private fun Segments(options:List<Int>, selected:Int, pick:(Int)->Unit) = SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
     options.forEachIndexed { i,title -> SegmentedButton(i==selected,{ pick(i) },SegmentedButtonDefaults.itemShape(i,options.size)) { Text(string(title)) } }
+}
+
+// Side Note's "Style": its own look, or Android's volume panel's.
+@Composable
+fun StylePage() {
+    val c = context()
+
+    Screen(string(R.string.style),aside=true) {
+        item { Noted(true,c.sideNoteAt(),c.sideNoteLeft(),centred) }
+        item { Choices(Style.entries.map { it.title to 0 },c.style().ordinal) { c.prefs.edit().putInt("sideNoteStyle",it).apply() } }
+    }
 }
 
 // Side Note's "Position": its side and height, and which way its text reads.

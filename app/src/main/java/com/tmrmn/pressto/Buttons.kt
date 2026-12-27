@@ -118,13 +118,13 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         media.plays(a)?.let { return Line(getString(if(it) R.string.play else R.string.pause),playing=it) }
 
         val app=if(a==Action.OpenApp) picked(t) else null
-        val title=when {
-            a==Action.Mute -> if(audio.isStreamMute(AudioManager.STREAM_MUSIC)) R.string.unmute else R.string.mute
-            a==Action.Ring && audio.ringerMode==AudioManager.RINGER_MODE_NORMAL -> R.string.vibrate
-            a==Action.Ring && audio.ringerMode==AudioManager.RINGER_MODE_VIBRATE -> R.string.ring
-            else -> a.title
+        val (title,icon)=when {
+            a==Action.Mute -> if(audio.isStreamMute(AudioManager.STREAM_MUSIC)) R.string.unmute to R.drawable.ic_volume_up else R.string.mute to R.drawable.ic_volume_off
+            a==Action.Ring && audio.ringerMode==AudioManager.RINGER_MODE_NORMAL -> R.string.vibrate to R.drawable.ic_vibration
+            a==Action.Ring && audio.ringerMode==AudioManager.RINGER_MODE_VIBRATE -> R.string.ring to R.drawable.ic_ring_volume
+            else -> a.title to a.icon
         }
-        return Line(app?.let { packageManager.getApplicationInfo(it,0).loadLabel(packageManager).toString() } ?: getString(title))
+        return Line(app?.let { packageManager.getApplicationInfo(it,0).loadLabel(packageManager).toString() } ?: getString(title),icon=icon)
     }
 
     private fun extend() { quiet=SystemClock.uptimeMillis()+pause()*1000 }
@@ -145,7 +145,8 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
     override fun onSharedPreferenceChanged(p:SharedPreferences, key:String?) {
         if(key=="offApps") off=offApps()
         if(!on()) taps.flush()
-        if(key=="sideNoteLeft") note.hide()
+        // Another side or style needs a new window.
+        if(key=="sideNoteLeft" || key=="sideNoteStyle") note.hide()
         if(key=="song" || key?.startsWith("sideNote")==true) stage()
     }
 
@@ -156,7 +157,7 @@ class ButtonService:AccessibilityService(), SharedPreferences.OnSharedPreference
         if(out) note.show(sample()) else if(staged) note.hide()
     }
     private fun sample() = if(song()) media.now() ?: Line(getString(R.string.sample_title),getString(R.string.sample_artist),true,length=3) { 1 }
-        else Line(getString(action(Trigger.Up).title))
+        else action(Trigger.Up).let { Line(getString(it.title),icon=it.icon) }
 
     // Side Note's edge, as the phone is held now.
     val edge get()=note.side()

@@ -100,6 +100,9 @@
  <string name="colours">Colours</string>
  <string name="place">%1$s, %2$d%%</string>
  <string name="corners">Corners</string>
+ <string name="style">Style</string>
+ <string name="bezel">Bezel</string>
+ <string name="android">Android</string>
  <string name="height">Height</string>
  <string name="dp">%1$d dp</string>
  <string name="tenths">%1$.1f s</string>

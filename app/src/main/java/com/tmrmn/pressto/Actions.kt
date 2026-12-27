@@ -9,22 +9,22 @@ import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
 
-// What a double tap, triple tap or long press does: Android's global actions or media keys, apart from the few perform() names. Prefs keep the index, so new actions go at the end once released.
-enum class Action(val title:Int, val global:Int=0, val media:Int=0) {
-    PlayPause(R.string.play_pause,media=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE),
-    Play(R.string.play,media=KeyEvent.KEYCODE_MEDIA_PLAY),
-    Pause(R.string.pause,media=KeyEvent.KEYCODE_MEDIA_PAUSE),
-    Next(R.string.next_track,media=KeyEvent.KEYCODE_MEDIA_NEXT),
-    PreviousTrack(R.string.previous_track,media=KeyEvent.KEYCODE_MEDIA_PREVIOUS),
-    Mute(R.string.mute_unmute),
-    Ring(R.string.ring_vibrate),
-    Flashlight(R.string.flashlight),
-    Lock(R.string.lock_screen,AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN),
-    Screenshot(R.string.screenshot,AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT),
-    Notifications(R.string.notifications,AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS),
-    QuickSettings(R.string.quick_settings,AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS),
-    PreviousApp(R.string.previous_app),
-    OpenApp(R.string.open_app);
+// What a double tap, triple tap or long press does, with its symbol for Side Note: Android's global actions or media keys, apart from the few perform() names. Prefs keep the index, so new actions go at the end once released.
+enum class Action(val title:Int, val icon:Int, val global:Int=0, val media:Int=0) {
+    PlayPause(R.string.play_pause,R.drawable.ic_play_pause,media=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE),
+    Play(R.string.play,R.drawable.ic_play_arrow,media=KeyEvent.KEYCODE_MEDIA_PLAY),
+    Pause(R.string.pause,R.drawable.ic_pause,media=KeyEvent.KEYCODE_MEDIA_PAUSE),
+    Next(R.string.next_track,R.drawable.ic_skip_next,media=KeyEvent.KEYCODE_MEDIA_NEXT),
+    PreviousTrack(R.string.previous_track,R.drawable.ic_skip_previous,media=KeyEvent.KEYCODE_MEDIA_PREVIOUS),
+    Mute(R.string.mute_unmute,R.drawable.ic_volume_off),
+    Ring(R.string.ring_vibrate,R.drawable.ic_ring_volume),
+    Flashlight(R.string.flashlight,R.drawable.ic_flashlight_on),
+    Lock(R.string.lock_screen,R.drawable.ic_lock,AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN),
+    Screenshot(R.string.screenshot,R.drawable.ic_screenshot,AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT),
+    Notifications(R.string.notifications,R.drawable.ic_notifications,AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS),
+    QuickSettings(R.string.quick_settings,R.drawable.ic_toggle_on,AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS),
+    PreviousApp(R.string.previous_app,R.drawable.ic_swap_horiz),
+    OpenApp(R.string.open_app,R.drawable.ic_grid_view);
 
     // Whether it may start the preferred app.
     val starts get() = media!=0 && this!=Pause

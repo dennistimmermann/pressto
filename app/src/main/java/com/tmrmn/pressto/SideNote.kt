@@ -45,15 +45,20 @@ fun Context.sideNoteFlip() = prefs.getBoolean("sideNoteFlip",false)
 // Its corners' radius in dp, and how long it stays in ms.
 fun Context.sideNoteRadius() = prefs.getInt("sideNoteRadius",18)
 fun Context.sideNoteTime() = prefs.getInt("sideNoteTime",2000)
+// Its look: a bulge out of the bezel, or a pill as the volume panel of the Android the phone runs (panel()). Pref "sideNoteStyle" keeps the index.
+enum class Style(val title:Int) { Bezel(R.string.bezel), Android(R.string.android) }
+fun Context.style() = Style.entries.getOrNull(prefs.getInt("sideNoteStyle",0)) ?: Style.Bezel
 
-// What Side Note shows: an action's name, or a song with its artist. playing: ▶ or ⏸, null for none; position in ms, read as it is drawn.
-class Line(val title:String, val artist:String?=null, val playing:Boolean?=null, val cover:Bitmap?=null, val length:Long=0, val position:()->Long={ 0 }) {
+// What Side Note shows: an action's name, or a song with its artist. playing: ▶ or ⏸, null for none; icon: the action's symbol, 0 for none;
+// position in ms, read as it is drawn.
+class Line(val title:String, val artist:String?=null, val playing:Boolean?=null, val cover:Bitmap?=null, val length:Long=0, val icon:Int=0, val position:()->Long={ 0 }) {
     val text = listOfNotNull(title,artist).joinToString(" · ")
     val song = artist!=null || cover!=null || length>0
 }
 
 // Side Note, the action's name or the song after a double tap: it bulges out of the screen's edge beside the volume buttons, by default black as the bezel, with
-// corners that flow into it, stays a moment and slips back. Takes no touches. Sizes in dp, times in ms.
+// corners that flow into it, stays a moment and slips back; or, as Android's volume panel, a pill floating beside the edge with a round
+// button before its text. Takes no touches. Sizes in dp, times in ms.
 class SideNote(c:Context): View(c) {
     companion object {
         const val depth=36f     // how far it comes out
@@ -78,6 +83,24 @@ class SideNote(c:Context): View(c) {
         const val under=6.5f    // its middle, from the note's edge
         const val lift=4f       // the text, moved up for it
         const val least=60f     // its shortest, however short the text
+        const val dim=30        // the progress's rest, in % of the text's opacity
+        // Android's style, all but float growing with a large font as a song's depth does (tall):
+        const val float=12f     // off the screen's edge, and its ends
+        const val across=60f    // the pill; its ends are round
+        const val button=40f    // across, before the text
+        const val inset=10f     // from the pill's end to it
+        const val space=12f     // between it and the text
+        const val after=22f     // from the text to the pill's end
+        const val icon=24f      // the action's symbol on it
+        const val glyph=14f     // play or pause on it
+        const val track=3f      // the progress
+        const val floor=10.5f   // its middle, from the pill's inner edge
+        const val raise=3f      // the text, moved up for it
+        const val blur=6f       // the shadow, as the pill floats
+        const val shadow=60     // its opacity, of 255
+
+        // How far it reaches into the screen once out, at a font scale.
+        fun reach(pill:Boolean, font:Float) = if(pill) float+across*maxOf(1f,font) else deeper*maxOf(1f,font)
     }
     private val wm=c.getSystemService(WindowManager::class.java)
     private val display=c.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
@@ -89,8 +112,15 @@ class SideNote(c:Context): View(c) {
     private val tall get()=scale*maxOf(1f,resources.configuration.fontScale)
     private val radius get()=context.sideNoteRadius()*scale
     private val ground=Paint(Paint.ANTI_ALIAS_FLAG)
-    private val ink=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { typeface=face; strokeCap=Paint.Cap.ROUND }
+    private val ink=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { typeface=face }
     private val shine=Paint(Paint.ANTI_ALIAS_FLAG)
+    private val bar=Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap=Paint.Cap.ROUND }
+    // Android's button and its symbol, and the progress's rest (rail).
+    private val accent=Paint(Paint.ANTI_ALIAS_FLAG)
+    private val mark=Paint(Paint.ANTI_ALIAS_FLAG)
+    private var rail=0
+    // Android's style, set as it opens.
+    private var pill=false
     private val path=Path()
     // The edge it is on, as Android's screen is turned: 0 right, 1 top, 2 left, 3 bottom.
     private var edge=0
@@ -118,12 +148,12 @@ class SideNote(c:Context): View(c) {
 
     // Pops out with it, or turns into it if already out: the old text fades out, the note grows or shrinks, the new one fades in.
     fun show(l:Line) {
-        val new=Content(l)
         if(parent==null) open()
         else if(leaving) {
             leaving=false
             animator=animate(animator,shown,1f,out,OvershootInterpolator(),{ shown=it })
         }
+        val new=Content(l)
         when {
             // Nothing to see yet.
             shown==0f -> { content=new; next=new; size=new.length; deep=new.depth }
@@ -143,9 +173,13 @@ class SideNote(c:Context): View(c) {
                 fade(0f) { content=next; resize() }
             }
         }
-        val (back,front)=context.colours()
-        ground.color=back
-        ink.color=front
+        if(pill) context.panel().let { ground.color=it.ground; ink.color=it.ink; accent.color=it.accent; mark.color=it.mark; rail=it.track }
+        else {
+            val (back,front)=context.colours()
+            ground.color=back
+            ink.color=front
+            rail=front
+        }
         // Its pages may have moved, turned or coloured it.
         invalidate()
         removeCallbacks(leave)
@@ -178,13 +212,17 @@ class SideNote(c:Context): View(c) {
     private fun start():Float {
         val whole=maxOf(width,height).toFloat()
         val at=context.sideNoteAt().let { if(context.sideNoteLeft()) 100-it else it }
-        return (whole*at/100-size/2).coerceIn(0f,maxOf(0f,whole-size))
+        // Android's keeps off the screen's ends as off its edge, where it fits.
+        val off=if(pill) min(float*scale,maxOf(0f,(whole-size)/2)) else 0f
+        return (whole*at/100-size/2).coerceIn(off,maxOf(off,whole-size-off))
     }
 
-    // The window takes the whole edge, so the note can grow and move without it.
+    // The window takes the whole edge, so the note can grow and move without it; deep enough for its overshoot and shadow.
     private fun open() {
         edge=side()
-        val thick=(deeper*1.3f*tall).toInt()
+        pill=context.style()==Style.Android
+        if(pill) ground.setShadowLayer(blur*scale,0f,0f,Color.argb(shadow,0,0,0)) else ground.clearShadowLayer()
+        val thick=((reach(pill,resources.configuration.fontScale)+if(pill) blur else 0f)*1.3f*scale).toInt()
         val upright=edge%2==0
         wm.addView(this,LP(if(upright) thick else LP.MATCH_PARENT,if(upright) LP.MATCH_PARENT else thick,LP.TYPE_ACCESSIBILITY_OVERLAY,
             LP.FLAG_NOT_FOCUSABLE or LP.FLAG_NOT_TOUCHABLE or LP.FLAG_LAYOUT_IN_SCREEN or LP.FLAG_LAYOUT_NO_LIMITS,PixelFormat.TRANSLUCENT).apply {
@@ -201,14 +239,20 @@ class SideNote(c:Context): View(c) {
         val artist=cut(line.artist.orEmpty(),true)
         // Of the longest, with the progress.
         val wide=maxOf(measure(title,false),measure(artist,true),if(line.length>0) least*scale else 0f)
-        val depth=if(line.song) deeper*tall else SideNote.depth*scale
-        // Play or pause sits on a song's cover, else before the action's name.
-        val apart=line.playing!=null && !line.song
-        private val inner=(if(line.song) picture*tall+gap*scale else 0f)+(if(apart) symbol*tall+gap*scale else 0f)+wide
+        val depth=when { pill -> across*tall; line.song -> deeper*tall; else -> SideNote.depth*scale }
+        // Bezel's play or pause sits on a song's cover, else before the action's name.
+        val apart=!pill && line.playing!=null && !line.song
+        // Android's button shows the cover, play or pause, or else the action's symbol, a song's a note.
+        val sign=if(line.playing!=null || line.cover!=null) 0 else if(line.song) R.drawable.ic_music_note else line.icon
+        val round=pill && (line.song || line.playing!=null || sign!=0)
+        val drawn=if(pill && sign!=0) context.getDrawable(sign) else null
+        private val inner=wide+if(pill) (if(round) (button+space)*tall else 0f)
+            else (if(line.song) picture*tall+gap*scale else 0f)+(if(apart) symbol*tall+gap*scale else 0f)
         private val bend=Bend(radius,depth)
-        // Long enough for its curves, however short the text.
-        val length=maxOf(inner+2*(bend.at(clear*scale)+pad*scale),4*bend.reach)
-        val start=(length-inner)/2
+        // Android's from its end to the button or the text; Bezel's long enough for its curves, however short the text.
+        private val head=(if(round) inset else after)*tall
+        val length=if(pill) head+inner+after*tall else maxOf(inner+2*(bend.at(clear*scale)+pad*scale),4*bend.reach)
+        val start=if(pill) head else (length-inner)/2
 
         // The pen for the title or, below it, the artist.
         fun pen(second:Boolean) = ink.apply {
@@ -253,10 +297,11 @@ class SideNote(c:Context): View(c) {
         }
         canvas.rotate(turn)
         canvas.translate(start(),0f)
-        val low=deep*shown.coerceAtLeast(0f)
-        // It widens as it comes out.
+        // Its inner edge. Android's floats in from beyond the edge, its shadow too; Bezel's widens as it comes out.
+        val hidden=blur*scale
+        val low=if(pill) (float*scale+deep+hidden)*shown-hidden else deep*shown.coerceAtLeast(0f)
         path.rewind()
-        path.bulge(size,size*min(1f,.5f+.5f*shown),low,radius)
+        if(pill) path.addRoundRect(0f,low-deep,size,low,deep/2,deep/2,Path.Direction.CW) else path.bulge(size,size*min(1f,.5f+.5f*shown),low,radius)
         canvas.drawPath(path,ground)
 
         canvas.clipPath(path)
@@ -274,9 +319,14 @@ class SideNote(c:Context): View(c) {
         var x=0f
         ink.alpha=(255*alpha).toInt()
         shine.color=Color.argb(ink.alpha,255,255,255)
-        if(line.song) {
+        if(c.round) {
+            val half=button*tall/2
+            withTranslation(x+half,0f) { rotate(upright); button(c,half) }
+            x+=(button+space)*tall
+        }
+        if(line.song && !pill) {
             val half=picture*tall/2
-            withTranslation(x+half,0f) { rotate(upright); cover(line.cover,half,line.playing!=null) }
+            withTranslation(x+half,0f) { rotate(upright); cover(line.cover,half,line.playing!=null,corner*tall) }
             // White, whatever the text's colour, as the cover is darkened for it.
             line.playing?.let { withTranslation(x+half,0f) { symbol(it,symbol*tall/2,if(line.cover!=null) shine else ink) } }
             x+=picture*tall+gap*scale
@@ -286,7 +336,7 @@ class SideNote(c:Context): View(c) {
             withTranslation(x+half,0f) { symbol(line.playing!!,half,ink) }
             x+=symbol*tall+gap*scale
         }
-        var y=-(height(c,false)+if(c.artist.isEmpty()) 0f else height(c,true))/2-if(line.length>0) lift*tall else 0f
+        var y=-(height(c,false)+if(c.artist.isEmpty()) 0f else height(c,true))/2-if(line.length>0) (if(pill) raise else lift)*tall else 0f
         listOf(c.title,c.artist).forEachIndexed { i,text ->
             if(text.isEmpty()) return@forEachIndexed
 
@@ -300,24 +350,42 @@ class SideNote(c:Context): View(c) {
     }
     private fun height(c:Content, second:Boolean) = c.pen(second).run { descent()-ascent() }
 
-    // How far the song is, under its text from x: a dim line, bright up to there.
+    // How far the song is, under its text from x: a line in the rail's colour (Bezel's dimmed), the text's or Android's accent up to there.
     private fun Canvas.progress(c:Content, x:Float) {
         val line=c.line
-        val y=c.depth/2-under*tall
-        val half=thin*tall/2
+        val y=c.depth/2-(if(pill) floor else under)*tall
+        val half=(if(pill) track else thin)*tall/2
         val from=x+half
         val long=c.wide-2*half
-        ink.strokeWidth=2*half
-        ink.alpha=(255*alpha).toInt()*30/100
-        drawLine(from,y,from+long,y,ink)
-        ink.alpha=(255*alpha).toInt()
-        drawLine(from,y,from+long*line.position().coerceIn(0,line.length)/line.length,y,ink)
+        val opaque=(255*alpha).toInt()
+        bar.strokeWidth=2*half
+        bar.color=rail
+        bar.alpha=if(pill) opaque else opaque*dim/100
+        drawLine(from,y,from+long,y,bar)
+        bar.color=if(pill) accent.color else ink.color
+        bar.alpha=opaque
+        drawLine(from,y,from+long*line.position().coerceIn(0,line.length)/line.length,y,bar)
         postInvalidateDelayed(tick)
     }
 
-    // A song without one gets a plain tile.
-    private fun Canvas.cover(b:Bitmap?, half:Float, dark:Boolean) {
-        clipPath(Path().apply { addRoundRect(-half,-half,half,half,corner*tall,corner*tall,Path.Direction.CW) })
+    // Android's button, centred on 0: the cover, darkened under play or pause, or the accent with play, pause or the symbol.
+    private fun Canvas.button(c:Content, half:Float) {
+        val line=c.line
+        accent.alpha=ink.alpha
+        mark.alpha=ink.alpha
+        if(line.cover!=null) cover(line.cover,half,line.playing!=null,half) else drawCircle(0f,0f,half,accent)
+        line.playing?.let { symbol(it,glyph*tall/2,if(line.cover!=null) shine else mark) }
+        c.drawn?.run {
+            val side=(icon*tall/2).toInt()
+            setBounds(-side,-side,side,side)
+            setTint(mark.color)
+            draw(this@button)
+        }
+    }
+
+    // A song without one gets a plain tile; round: its corners.
+    private fun Canvas.cover(b:Bitmap?, half:Float, dark:Boolean, round:Float) {
+        clipPath(Path().apply { addRoundRect(-half,-half,half,half,round,round,Path.Direction.CW) })
         if(b==null) return drawColor(ink.color and 0xFFFFFF or ((blank*alpha).toInt() shl 24))
 
         // Its middle square: some covers are wide.
