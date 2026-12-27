@@ -16,7 +16,7 @@ android {
         targetSdk = 36
         // Build number yyMMddHH (UTC) from the build time: always rising, nothing to bump by hand.
         versionCode = LocalDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyMMddHH")).toInt()
-        versionName = "0.1.2"
+        versionName = "0.1.3"
     }
     buildFeatures { compose = true }
     // Debug builds install beside a release, with their own settings and name (Pressto Dev).
