@@ -51,7 +51,7 @@ async function start(file, size, options = {}) {
   check(await page.locator('.hint.out').count() === 1, `${name}: no label before a press`);
   const apart = await page.evaluate(() => { const [a, b] = ['.more', '.law'].map((q) => document.querySelector(q).getBoundingClientRect()); return a.right < b.left || a.bottom < b.top; });
   check(apart, `${name}: the arrow is clear of the legal links`);
-  check(await page.evaluate(() => document.querySelector('.top .lockup').getBoundingClientRect().right + 12 < document.querySelector('.soon').getBoundingClientRect().left), `${name}: the logo is clear of the line beside it`);
+  check(await page.evaluate(() => document.querySelector('.top .lockup').getBoundingClientRect().right + 12 < document.querySelector('.get').getBoundingClientRect().left), `${name}: the logo is clear of the line beside it`);
   await page.click('.more');
   await page.waitForTimeout(1500);
   check(Math.abs(await screen() - 1) < .02, `${name}: the arrow opens the next screen`);
